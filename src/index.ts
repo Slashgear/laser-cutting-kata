@@ -10,6 +10,7 @@ import { DashboardView } from "./views/Dashboard";
 import { PlayerView } from "./views/Player";
 import { VisualizerView } from "./views/Visualizer";
 import { AdminView } from "./views/Admin";
+import { logger } from "./lib/logger";
 
 export type AppEnv = {
   Variables: {
@@ -20,6 +21,17 @@ export type AppEnv = {
 const db = getDb();
 
 const app = new Hono<AppEnv>();
+
+// Health check
+app.get("/health", (c) => c.json({ status: "ok", uptime: Math.floor(process.uptime()) }));
+
+// Request logging
+app.use("*", async (c, next) => {
+  const start = Date.now();
+  await next();
+  const ms = Date.now() - start;
+  logger.info("http", { method: c.req.method, path: c.req.path, status: c.res.status, ms });
+});
 
 // Bearer token auth middleware (sets franchisee context, does not reject)
 app.use("*", async (c, next) => {

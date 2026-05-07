@@ -21,6 +21,7 @@ import {
   mapManyOrders,
 } from "../db/mappers";
 import { upgradeMultiplier } from "../domain/upgrades";
+import { logger } from "../lib/logger";
 
 const claimSchema = z.object({
   maxResponseTimestamp: z.string().datetime(),
@@ -412,6 +413,13 @@ function completeCutting(db: Database, orderId: string): void {
       : null,
   };
 
+  logger.info("order.completed", {
+    orderId,
+    franchiseeId: order.claimed_by,
+    gain,
+    hadError: anyInvalid,
+    wasLate: isLate,
+  });
   emitToFranchisee({ type: "order.completed", payload: result }, order.claimed_by);
   emitToDashboards({
     type: "order.completed",

@@ -15,7 +15,7 @@ export function applySchema(db: Database): void {
       token            TEXT NOT NULL UNIQUE,
       status           TEXT NOT NULL DEFAULT 'normal',
       total_earnings   REAL NOT NULL DEFAULT 0,
-      current_order_id TEXT,
+      current_order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
       laser_upgrade    INTEGER NOT NULL DEFAULT 0
     )
   `);

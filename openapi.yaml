@@ -1,10 +1,12 @@
 openapi: 3.1.0
 info:
   title: Laser Cutting Kata
-  version: 1.0.0
+  version: 2.0.0
   description: >
     Laser cutting competition backend. Franchisees compete to claim and fulfill
-    cutting orders. Gains and penalties drive a live leaderboard.
+    cutting orders. Each order contains multiple piece types; franchisees submit
+    one (x, y) placement per piece type. Gains and penalties drive a live ranking.
+    Players can buy laser speed upgrades (Bronze / Silver / Gold).
 
 servers:
   - url: http://localhost:3000
@@ -14,6 +16,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+    adminAuth:
+      type: http
+      scheme: bearer
+      description: Admin token from admin_config (default "admin-secret", override via ADMIN_TOKEN env var)
 
   schemas:
     OrderStatus:
@@ -30,11 +36,84 @@ components:
 
     TransactionType:
       type: string
-      enum: [gain, error_penalty, delay_penalty]
+      enum: [gain, error_penalty, delay_penalty, upgrade]
+
+    LaserUpgrade:
+      type: integer
+      enum: [0, 1, 2, 3]
+      description: "0=Base (×1.0), 1=Bronze (×1.5, $500), 2=Silver (×2.5, $2000), 3=Gold (×4.0, $5000)"
+
+    Piece:
+      type: object
+      required: [id, pieceW, pieceH, qty, gainPerPiece]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pieceW:
+          type: number
+        pieceH:
+          type: number
+        qty:
+          type: integer
+          minimum: 1
+        gainPerPiece:
+          type: number
+
+    Order:
+      type: object
+      required:
+        - id
+        - category
+        - supportW
+        - supportH
+        - unit
+        - pieces
+        - deadline
+        - errorPenalty
+        - delayPenalty
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/OrderCategory'
+        supportW:
+          type: number
+        supportH:
+          type: number
+        unit:
+          type: string
+        pieces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Piece'
+          minItems: 1
+        deadline:
+          type: string
+          format: date-time
+        errorPenalty:
+          type: number
+        delayPenalty:
+          type: number
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        claimedBy:
+          type: string
+          nullable: true
+        cuttingEndsAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
 
     Franchisee:
       type: object
-      required: [id, name, status, totalEarnings]
+      required: [id, name, status, totalEarnings, laserUpgrade, laserMultiplier]
       properties:
         id:
           type: string
@@ -46,64 +125,49 @@ components:
           type: number
         currentOrderId:
           type: string
+          format: uuid
           nullable: true
+        laserUpgrade:
+          $ref: '#/components/schemas/LaserUpgrade'
+        laserMultiplier:
+          type: number
+          description: Effective speed multiplier for this franchisee's laser.
 
-    Order:
+    HistoryEntry:
       type: object
-      required:
-        - id
-        - category
-        - supportW
-        - supportH
-        - unit
-        - pieceW
-        - pieceH
-        - quantityRequested
-        - deadline
-        - gainPerPiece
-        - errorPenalty
-        - delayPenalty
-        - status
-        - createdAt
+      required: [orderId, supportW, supportH, unit, pieces, net, hadError, wasLate, wasCancelled, completedAt]
       properties:
-        id:
+        orderId:
           type: string
-        category:
-          $ref: '#/components/schemas/OrderCategory'
+          format: uuid
         supportW:
           type: number
         supportH:
           type: number
         unit:
           type: string
-        pieceW:
+        pieces:
+          type: array
+          items:
+            type: object
+            required: [pieceW, pieceH, qty, gainPerPiece]
+            properties:
+              pieceW: { type: number }
+              pieceH: { type: number }
+              qty: { type: integer }
+              gainPerPiece: { type: number }
+        net:
           type: number
-        pieceH:
-          type: number
-        quantityRequested:
-          type: integer
-        deadline:
-          type: string
-          format: date-time
-        gainPerPiece:
-          type: number
-        errorPenalty:
-          type: number
-        delayPenalty:
-          type: number
-        status:
-          $ref: '#/components/schemas/OrderStatus'
-        claimedBy:
-          type: string
-          nullable: true
-        claimedQuantity:
-          type: integer
-          nullable: true
-        cuttingEndsAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
+          description: Net financial result for this order (gain minus penalties).
+        hadError:
+          type: boolean
+          description: True if at least one piece was placed out of bounds.
+        wasLate:
+          type: boolean
+          description: True if cutting finished after the order deadline.
+        wasCancelled:
+          type: boolean
+        completedAt:
           type: string
           format: date-time
 
@@ -129,15 +193,12 @@ components:
 
     ClaimRequest:
       type: object
-      required: [quantity, maxResponseTimestamp]
+      required: [maxResponseTimestamp]
       properties:
-        quantity:
-          type: integer
-          minimum: 1
         maxResponseTimestamp:
           type: string
           format: date-time
-          description: Deadline by which the cutting plan must be submitted.
+          description: Deadline by which the cutting plan must be submitted. Missing it triggers an auto-cancel with delay penalty.
 
     ClaimResponse:
       type: object
@@ -146,16 +207,30 @@ components:
         order:
           $ref: '#/components/schemas/Order'
 
-    CuttingPlanRequest:
+    Placement:
       type: object
-      required: [x, y]
+      required: [pieceId, x, y]
       properties:
+        pieceId:
+          type: string
+          format: uuid
         x:
           type: number
-          description: Top-left corner X coordinate on the support.
+          description: Top-left corner X on the support.
         y:
           type: number
-          description: Top-left corner Y coordinate on the support.
+          description: Top-left corner Y on the support.
+
+    CuttingPlanRequest:
+      type: object
+      required: [placements]
+      properties:
+        placements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Placement'
+          minItems: 1
+          description: One placement per piece type. Every piece in the order must be covered.
 
     CuttingPlanResponse:
       type: object
@@ -167,23 +242,29 @@ components:
 
     CuttingPlanResult:
       type: object
-      required: [orderId, franchiseeId, rectangle, submittedAt]
+      required: [orderId, franchiseeId, laserUpgrade, submittedAt, placements]
       properties:
         orderId:
           type: string
+          format: uuid
         franchiseeId:
           type: string
-        rectangle:
-          type: object
-          required: [x, y, w, h]
-          properties:
-            x: { type: number }
-            y: { type: number }
-            w: { type: number }
-            h: { type: number }
+        laserUpgrade:
+          $ref: '#/components/schemas/LaserUpgrade'
         submittedAt:
           type: string
           format: date-time
+        placements:
+          type: array
+          items:
+            type: object
+            required: [pieceId, x, y, pieceW, pieceH]
+            properties:
+              pieceId: { type: string, format: uuid }
+              x:       { type: number }
+              y:       { type: number }
+              pieceW:  { type: number }
+              pieceH:  { type: number }
 
     CancelResponse:
       type: object
@@ -196,12 +277,17 @@ components:
 
     ValidationResult:
       type: object
-      required: [orderId, gain, newStatus, totalEarnings]
+      required: [orderId, gain, hadError, wasLate, newStatus, totalEarnings]
       properties:
         orderId:
           type: string
+          format: uuid
         gain:
           type: number
+        hadError:
+          type: boolean
+        wasLate:
+          type: boolean
         newStatus:
           $ref: '#/components/schemas/FranchiseeStatus'
         totalEarnings:
@@ -210,22 +296,51 @@ components:
           nullable: true
           type: object
           properties:
-            id:
-              type: string
-            name:
-              type: string
-            totalEarnings:
-              type: number
+            id: { type: string }
+            name: { type: string }
+            totalEarnings: { type: number }
         nextFranchisee:
           nullable: true
           type: object
           properties:
-            id:
-              type: string
-            name:
-              type: string
-            totalEarnings:
-              type: number
+            id: { type: string }
+            name: { type: string }
+            totalEarnings: { type: number }
+
+    UpgradeInfo:
+      type: object
+      required: [level, name, multiplier, price]
+      properties:
+        level: { type: integer }
+        name:  { type: string }
+        multiplier: { type: number }
+        price: { type: number }
+
+    UpgradeResponse:
+      type: object
+      required: [laserUpgrade, upgradeName, laserMultiplier, totalEarnings, upgrades]
+      properties:
+        laserUpgrade:
+          $ref: '#/components/schemas/LaserUpgrade'
+        upgradeName:
+          type: string
+        laserMultiplier:
+          type: number
+        totalEarnings:
+          type: number
+        upgrades:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpgradeInfo'
+
+    PieceInput:
+      type: object
+      required: [pieceW, pieceH, qty, gainPerPiece]
+      properties:
+        pieceW:      { type: number, exclusiveMinimum: 0 }
+        pieceH:      { type: number, exclusiveMinimum: 0 }
+        qty:         { type: integer, minimum: 1 }
+        gainPerPiece: { type: number }
 
     CreateOrderRequest:
       type: object
@@ -234,38 +349,26 @@ components:
         - supportW
         - supportH
         - unit
-        - pieceW
-        - pieceH
-        - quantityRequested
+        - pieces
         - deadline
-        - gainPerPiece
         - errorPenalty
         - delayPenalty
       properties:
         category:
           $ref: '#/components/schemas/OrderCategory'
-        supportW:
-          type: number
-        supportH:
-          type: number
-        unit:
-          type: string
-        pieceW:
-          type: number
-        pieceH:
-          type: number
-        quantityRequested:
-          type: integer
-          minimum: 1
+        supportW:     { type: number, exclusiveMinimum: 0 }
+        supportH:     { type: number, exclusiveMinimum: 0 }
+        unit:         { type: string, minLength: 1 }
+        pieces:
+          type: array
+          items:
+            $ref: '#/components/schemas/PieceInput'
+          minItems: 1
         deadline:
           type: string
           format: date-time
-        gainPerPiece:
-          type: number
-        errorPenalty:
-          type: number
-        delayPenalty:
-          type: number
+        errorPenalty:  { type: number }
+        delayPenalty:  { type: number }
 
     AdminConfig:
       type: object
@@ -279,7 +382,7 @@ components:
       properties:
         laserSpeed:
           type: number
-          description: Units per second.
+          description: Units per second. Multiplied by franchisee's upgrade multiplier.
         cronSchedule:
           type: string
           description: Cron expression for order generation (e.g. "*/30 * * * * *").
@@ -308,6 +411,17 @@ components:
         running:
           type: boolean
 
+    HealthResponse:
+      type: object
+      required: [status, uptime]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        uptime:
+          type: integer
+          description: Server uptime in seconds.
+
     Error:
       type: object
       required: [error]
@@ -316,6 +430,19 @@ components:
           type: string
 
 paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      tags: [system]
+      responses:
+        '200':
+          description: Server is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
   /franchisees:
     post:
       summary: Register a new franchisee
@@ -356,7 +483,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/Franchisee'
         '401':
-          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/upgrade:
+    post:
+      summary: Purchase the next laser upgrade
+      operationId: buyUpgrade
+      tags: [franchisee]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Upgrade purchased
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpgradeResponse'
+        '400':
+          description: Already at max level or insufficient funds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/history:
+    get:
+      summary: Order history for the authenticated franchisee
+      operationId: getHistory
+      tags: [franchisee]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of past orders (most recent first, limit 100)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryEntry'
+        '401':
           content:
             application/json:
               schema:
@@ -371,7 +545,7 @@ paths:
         - bearerAuth: []
       responses:
         '200':
-          description: List of claimable orders
+          description: Pending orders (premium orders only visible to premium franchisees)
           content:
             application/json:
               schema:
@@ -417,7 +591,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Order category not accessible at current status
+          description: Premium order not accessible at current status
           content:
             application/json:
               schema:
@@ -447,7 +621,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CancelResponse'
         '400':
-          description: Order not owned by this franchisee or not cancellable
+          description: Order not owned by this franchisee, not cancellable, or cutting already started
           content:
             application/json:
               schema:
@@ -463,8 +637,6 @@ paths:
       summary: Retrieve the cutting plan for an order (traceability)
       operationId: getCuttingPlan
       tags: [orders]
-      security:
-        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -508,7 +680,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuttingPlanResponse'
         '400':
-          description: Order not in claimed state or wrong owner
+          description: Order not in claimed state, wrong owner, or missing/unknown piece IDs
           content:
             application/json:
               schema:
@@ -522,12 +694,19 @@ paths:
   /stream/orders:
     get:
       summary: >
-        SSE stream for franchisees — sends a `snapshot` event with current pending orders
-        on connect, then `order.new` and `status.changed` events in real time.
+        SSE stream for franchisees — sends a snapshot event with current pending
+        orders on connect, then order.new, status.changed and order.completed
+        events in real time.
       operationId: streamOrders
       tags: [sse]
       security:
         - bearerAuth: []
+      parameters:
+        - name: token
+          in: query
+          schema:
+            type: string
+          description: Bearer token (alternative to Authorization header, required by EventSource).
       responses:
         '200':
           description: Server-Sent Events stream
@@ -539,7 +718,7 @@ paths:
   /stream/dashboard:
     get:
       summary: >
-        SSE stream for the accounting dashboard — sends a `snapshot` event with all active
+        SSE stream for the dashboard — sends a snapshot event with all active
         orders on connect, then all lifecycle events in real time.
       operationId: streamDashboard
       tags: [sse]
@@ -557,7 +736,7 @@ paths:
       operationId: getAdminConfig
       tags: [admin]
       security:
-        - bearerAuth: []
+        - adminAuth: []
       responses:
         '200':
           content:
@@ -574,7 +753,7 @@ paths:
       operationId: updateAdminConfig
       tags: [admin]
       security:
-        - bearerAuth: []
+        - adminAuth: []
       requestBody:
         required: true
         content:
@@ -599,7 +778,7 @@ paths:
       operationId: createAdminOrders
       tags: [admin]
       security:
-        - bearerAuth: []
+        - adminAuth: []
       requestBody:
         required: true
         content:
@@ -630,7 +809,7 @@ paths:
       operationId: startScheduler
       tags: [admin]
       security:
-        - bearerAuth: []
+        - adminAuth: []
       responses:
         '200':
           content:
@@ -649,7 +828,7 @@ paths:
       operationId: stopScheduler
       tags: [admin]
       security:
-        - bearerAuth: []
+        - adminAuth: []
       responses:
         '200':
           content:

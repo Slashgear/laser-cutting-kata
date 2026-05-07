@@ -3,6 +3,7 @@ import { emitToDashboards, emitToEligibleFranchisees } from "../sse/broker";
 import { loadScenario } from "./scenario";
 import type { ScenarioOrder } from "./scenario";
 import { fetchOrderById } from "../db/mappers";
+import { logger } from "../lib/logger";
 
 const SCENARIO_PATH = "./scenario.json";
 
@@ -79,6 +80,11 @@ function injectOrder(
     ).map((f) => f.id),
   );
 
+  logger.info("order.injected", {
+    orderId: id,
+    category: fields.category,
+    pieces: fields.pieces.length,
+  });
   emitToEligibleFranchisees({ type: "order.new", payload: mapped }, eligibleIds);
   emitToDashboards({ type: "order.new", payload: mapped });
 }
@@ -203,6 +209,7 @@ export function startScheduler(db: Database): void {
   const scenario = loadScenario(SCENARIO_PATH);
 
   if (scenario) {
+    logger.info("scheduler.started", { mode: "scenario", orders: scenario.length });
     startScenarioMode(db, scenario);
     return;
   }
@@ -215,6 +222,7 @@ export function startScheduler(db: Database): void {
     .get() as ConfigRow;
 
   const intervalMs = parseCronToMs(config.cron_schedule);
+  logger.info("scheduler.started", { mode: "random", intervalMs });
   schedulerHandle = setInterval(() => {
     const freshConfig = db
       .query(
@@ -230,6 +238,7 @@ export function stopScheduler(): void {
   if (schedulerHandle !== null) {
     clearInterval(schedulerHandle);
     schedulerHandle = null;
+    logger.info("scheduler.stopped");
   }
 }
 
