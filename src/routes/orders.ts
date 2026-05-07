@@ -219,7 +219,9 @@ export function orderRoutes(db: Database) {
       for (const copy of placementsByPiece.get(piece.id)!) {
         const r = { x: copy.x, y: copy.y, w: piece.piece_w, h: piece.piece_h };
         for (const existing of submittedRects) {
-          if (rectanglesOverlap(r.x, r.y, r.w, r.h, existing.x, existing.y, existing.w, existing.h)) {
+          if (
+            rectanglesOverlap(r.x, r.y, r.w, r.h, existing.x, existing.y, existing.w, existing.h)
+          ) {
             return c.json({ error: "Placements overlap — cuts cannot intersect" }, 400);
           }
         }

@@ -374,8 +374,8 @@ describe("Cutting plan — overlap rejection", () => {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         placements: [
-          { pieceId, x: 0, y: 0 },    // 50×50 at origin
-          { pieceId, x: 60, y: 0 },   // 50×50, no overlap with first
+          { pieceId, x: 0, y: 0 }, // 50×50 at origin
+          { pieceId, x: 60, y: 0 }, // 50×50, no overlap with first
           { pieceId2, x: 10, y: 10 }, // 30×30 overlaps with first 50×50
         ],
       }),
@@ -474,16 +474,27 @@ describe("Cutting completion — penalty application", () => {
   });
 
   function earnings() {
-    return (db.query("SELECT total_earnings FROM franchisees WHERE id = 'p1'").get() as { total_earnings: number }).total_earnings;
+    return (
+      db.query("SELECT total_earnings FROM franchisees WHERE id = 'p1'").get() as {
+        total_earnings: number;
+      }
+    ).total_earnings;
   }
 
-  function forceCuttingState(orderId: string, pieceId: string, placements: Array<{ pieceId: string; x: number; y: number; w: number; h: number }>) {
-    db.run("UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = ?", [
-      Date.now() - 1,
-      orderId,
-    ]);
+  function forceCuttingState(
+    orderId: string,
+    pieceId: string,
+    placements: Array<{ pieceId: string; x: number; y: number; w: number; h: number }>,
+  ) {
+    db.run(
+      "UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = ?",
+      [Date.now() - 1, orderId],
+    );
     db.run("UPDATE franchisees SET current_order_id = ? WHERE id = 'p1'", [orderId]);
-    db.run("INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, 'p1', ?)", [orderId, Date.now()]);
+    db.run(
+      "INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, 'p1', ?)",
+      [orderId, Date.now()],
+    );
     const ins = db.prepare(
       "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)",
     );
@@ -492,7 +503,10 @@ describe("Cutting completion — penalty application", () => {
 
   it("applies full gain for a valid cut", async () => {
     const pieceId = insertOrder(db, "o1", "normal", {
-      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+      qty: 2,
+      gainPerPiece: 10,
+      errorPenalty: 5,
+      delayPenalty: 5,
     });
     forceCuttingState("o1", pieceId, [
       { pieceId, x: 0, y: 0, w: 50, h: 50 },
@@ -508,7 +522,10 @@ describe("Cutting completion — penalty application", () => {
   it("applies error_penalty when a piece is out of bounds", async () => {
     // supportW=200, pieceW=50 → x=160 makes it overflow (160+50=210 > 200)
     const pieceId = insertOrder(db, "o1", "normal", {
-      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+      qty: 2,
+      gainPerPiece: 10,
+      errorPenalty: 5,
+      delayPenalty: 5,
     });
     forceCuttingState("o1", pieceId, [
       { pieceId, x: 0, y: 0, w: 50, h: 50 },
@@ -524,11 +541,20 @@ describe("Cutting completion — penalty application", () => {
   it("applies error_penalty when placements overlap in the DB", async () => {
     // We bypass submission validation by writing directly to the DB
     const pieceId = insertOrder(db, "o1", "normal", {
-      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+      qty: 2,
+      gainPerPiece: 10,
+      errorPenalty: 5,
+      delayPenalty: 5,
     });
-    db.run("UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = 'o1'", [Date.now() - 1]);
+    db.run(
+      "UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = 'o1'",
+      [Date.now() - 1],
+    );
     db.run("UPDATE franchisees SET current_order_id = 'o1' WHERE id = 'p1'");
-    db.run("INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES ('o1', 'p1', ?)", [Date.now()]);
+    db.run(
+      "INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES ('o1', 'p1', ?)",
+      [Date.now()],
+    );
     const ins = db.prepare(
       "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)",
     );
@@ -543,12 +569,13 @@ describe("Cutting completion — penalty application", () => {
 
   it("applies delay_penalty when cut ends after deadline", async () => {
     const pieceId = insertOrder(db, "o1", "normal", {
-      qty: 1, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 8,
+      qty: 1,
+      gainPerPiece: 10,
+      errorPenalty: 5,
+      delayPenalty: 8,
       deadline: Date.now() - 1, // already expired
     });
-    forceCuttingState("o1", pieceId, [
-      { pieceId, x: 0, y: 0, w: 50, h: 50 },
-    ]);
+    forceCuttingState("o1", pieceId, [{ pieceId, x: 0, y: 0, w: 50, h: 50 }]);
 
     completeCutting(db, "o1");
 
@@ -558,7 +585,10 @@ describe("Cutting completion — penalty application", () => {
 
   it("applies both penalties when out of bounds AND late", async () => {
     const pieceId = insertOrder(db, "o1", "normal", {
-      qty: 1, gainPerPiece: 20, errorPenalty: 5, delayPenalty: 8,
+      qty: 1,
+      gainPerPiece: 20,
+      errorPenalty: 5,
+      delayPenalty: 8,
       deadline: Date.now() - 1,
     });
     forceCuttingState("o1", pieceId, [
