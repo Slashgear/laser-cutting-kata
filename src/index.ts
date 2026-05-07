@@ -55,8 +55,9 @@ app.use("*", async (c, next) => {
 app.get("/docs", swaggerUI({ url: "/openapi.yaml" }));
 app.get("/openapi.yaml", serveStatic({ path: "./openapi.yaml" }));
 
-// Static JS assets
+// Static assets
 app.get("/js/*", serveStatic({ root: "./public" }));
+app.get("/favicon.svg", serveStatic({ root: "./public" }));
 
 // Web UIs (JSX views with shared navigation)
 app.get("/", (c) => c.redirect("/dashboard"));
