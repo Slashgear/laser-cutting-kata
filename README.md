@@ -43,6 +43,7 @@ The SQLite database is stored at `/data/laser.db` inside the container. Mount a 
 |----------|---------|-------------|
 | `PORT` | `3000` | HTTP port |
 | `DB_PATH` | `/data/laser.db` | SQLite database path |
+| `ADMIN_TOKEN` | `admin-secret` | Admin bearer token (written to DB on first start) |
 
 ---
 

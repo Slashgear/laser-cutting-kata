@@ -21,6 +21,8 @@ RUN mkdir -p /data && chown nobody:nogroup /data
 EXPOSE 3000
 ENV PORT=3000
 ENV DB_PATH=/data/laser.db
+# Override at runtime: -e ADMIN_TOKEN=your-secret
+ENV ADMIN_TOKEN=admin-secret
 
 USER nobody
 VOLUME ["/data"]
