@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from "bun:test";
 import { Hono } from "hono";
-import { swaggerUI } from "@hono/swagger-ui";
 import { createInMemoryDb } from "../db/client";
 import { franchiseeRoutes } from "../routes/franchisee";
 import { orderRoutes } from "../routes/orders";
@@ -35,6 +34,52 @@ function buildApp(db: ReturnType<typeof createInMemoryDb>) {
   app.route("/", adminRoutes(db));
   return app;
 }
+
+function insertOrder(
+  db: ReturnType<typeof createInMemoryDb>,
+  orderId: string,
+  category: "normal" | "premium",
+  opts: {
+    supportW?: number;
+    supportH?: number;
+    deadline?: number;
+    errorPenalty?: number;
+    delayPenalty?: number;
+    pieceW?: number;
+    pieceH?: number;
+    qty?: number;
+    gainPerPiece?: number;
+  } = {},
+): string {
+  const {
+    supportW = 200,
+    supportH = 200,
+    deadline = Date.now() + 300000,
+    errorPenalty = 5,
+    delayPenalty = 5,
+    pieceW = 50,
+    pieceH = 50,
+    qty = 2,
+    gainPerPiece = 10,
+  } = opts;
+
+  db.run(
+    `INSERT INTO orders (id, category, support_w, support_h, unit, deadline, error_penalty, delay_penalty, created_at)
+     VALUES (?, ?, ?, ?, 'mm', ?, ?, ?, ?)`,
+    [orderId, category, supportW, supportH, deadline, errorPenalty, delayPenalty, Date.now()],
+  );
+
+  const pieceId = crypto.randomUUID();
+  db.run(
+    `INSERT INTO order_pieces (id, order_id, piece_w, piece_h, qty, gain_per_piece, sort_index)
+     VALUES (?, ?, ?, ?, ?, ?, 0)`,
+    [pieceId, orderId, pieceW, pieceH, qty, gainPerPiece],
+  );
+
+  return pieceId;
+}
+
+// ─── Franchisee registration ──────────────────────────────────────────────────
 
 describe("Franchisee registration", () => {
   let db: ReturnType<typeof createInMemoryDb>;
@@ -76,6 +121,8 @@ describe("Franchisee registration", () => {
   });
 });
 
+// ─── Order listing and visibility ────────────────────────────────────────────
+
 describe("Order listing and visibility", () => {
   let db: ReturnType<typeof createInMemoryDb>;
   let app: ReturnType<typeof buildApp>;
@@ -103,18 +150,8 @@ describe("Order listing and visibility", () => {
   });
 
   it("normal franchisee only sees normal orders", async () => {
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 1, ?, 10, 5, 5, ?)`,
-      [Date.now() + 60000, Date.now()],
-    );
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o2', 'premium', 200, 200, 'mm', 50, 50, 1, ?, 20, 10, 10, ?)`,
-      [Date.now() + 60000, Date.now()],
-    );
+    insertOrder(db, "o1", "normal");
+    insertOrder(db, "o2", "premium");
 
     const res = await app.request("/orders", {
       headers: { Authorization: `Bearer ${normalToken}` },
@@ -124,18 +161,8 @@ describe("Order listing and visibility", () => {
   });
 
   it("premium franchisee sees all orders", async () => {
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 1, ?, 10, 5, 5, ?)`,
-      [Date.now() + 60000, Date.now()],
-    );
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o2', 'premium', 200, 200, 'mm', 50, 50, 1, ?, 20, 10, 10, ?)`,
-      [Date.now() + 60000, Date.now()],
-    );
+    insertOrder(db, "o1", "normal");
+    insertOrder(db, "o2", "premium");
 
     const res = await app.request("/orders", {
       headers: { Authorization: `Bearer ${premiumToken}` },
@@ -145,6 +172,8 @@ describe("Order listing and visibility", () => {
     expect(orders.map((o) => o.id)).toContain("o2");
   });
 });
+
+// ─── Claim flow ───────────────────────────────────────────────────────────────
 
 describe("Claim flow", () => {
   let db: ReturnType<typeof createInMemoryDb>;
@@ -162,25 +191,14 @@ describe("Claim flow", () => {
     });
     token = ((await r.json()) as { token: string }).token;
 
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 5, ?, 10, 5, 5, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    insertOrder(db, "o1", "normal");
   });
 
   it("claims an order successfully", async () => {
     const res = await app.request("/orders/o1/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 3,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { order: { status: string } };
@@ -195,64 +213,39 @@ describe("Claim flow", () => {
   it("rejects a second claim when already active", async () => {
     await app.request("/orders/o1/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 3,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
 
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o2', 'normal', 200, 200, 'mm', 50, 50, 2, ?, 10, 5, 5, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    insertOrder(db, "o2", "normal");
 
     const res = await app.request("/orders/o2/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 1,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
     expect(res.status).toBe(400);
   });
 
   it("rejects premium order for non-premium franchisee", async () => {
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('op1', 'premium', 200, 200, 'mm', 50, 50, 2, ?, 20, 10, 10, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    insertOrder(db, "op1", "premium");
 
     const res = await app.request("/orders/op1/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 1,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
     expect(res.status).toBe(403);
   });
 });
 
+// ─── Cutting plan and validation ──────────────────────────────────────────────
+
 describe("Cutting plan and validation", () => {
   let db: ReturnType<typeof createInMemoryDb>;
   let app: ReturnType<typeof buildApp>;
   let token: string;
+  let pieceId: string;
 
   beforeEach(async () => {
     db = createInMemoryDb();
@@ -265,43 +258,33 @@ describe("Cutting plan and validation", () => {
     });
     token = ((await r.json()) as { token: string }).token;
 
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 2, ?, 10, 5, 5, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    pieceId = insertOrder(db, "o1", "normal");
 
     await app.request("/orders/o1/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 2,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
   });
 
   it("accepts a valid cutting plan and starts the cut", async () => {
     const res = await app.request("/orders/o1/cutting-plan", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ x: 10, y: 10 }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ placements: [{ pieceId, x: 10, y: 10 }] }),
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { cuttingEndsAt: string };
     expect(body.cuttingEndsAt).toBeString();
 
-    const order = db.query("SELECT status FROM orders WHERE id = 'o1'").get() as { status: string };
+    const order = db.query("SELECT status FROM orders WHERE id = 'o1'").get() as {
+      status: string;
+    };
     expect(order.status).toBe("cutting");
   });
 });
+
+// ─── Cancellation ─────────────────────────────────────────────────────────────
 
 describe("Cancellation", () => {
   let db: ReturnType<typeof createInMemoryDb>;
@@ -319,23 +302,12 @@ describe("Cancellation", () => {
     });
     token = ((await r.json()) as { token: string }).token;
 
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 2, ?, 10, 5, 25, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    insertOrder(db, "o1", "normal", { delayPenalty: 25 });
 
     await app.request("/orders/o1/claim", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        quantity: 2,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
   });
 
@@ -356,10 +328,13 @@ describe("Cancellation", () => {
   });
 });
 
+// ─── Cutting freeze ───────────────────────────────────────────────────────────
+
 describe("Cutting freeze", () => {
   let db: ReturnType<typeof createInMemoryDb>;
   let app: ReturnType<typeof buildApp>;
   let token: string;
+  let pieceId: string;
 
   beforeEach(async () => {
     db = createInMemoryDb();
@@ -372,27 +347,18 @@ describe("Cutting freeze", () => {
     });
     token = ((await r.json()) as { token: string }).token;
 
-    db.run(
-      `INSERT INTO orders (id, category, support_w, support_h, unit, piece_w, piece_h,
-        qty_requested, deadline, gain_per_piece, error_penalty, delay_penalty, created_at)
-       VALUES ('o1', 'normal', 200, 200, 'mm', 50, 50, 2, ?, 10, 5, 25, ?)`,
-      [Date.now() + 300000, Date.now()],
-    );
+    pieceId = insertOrder(db, "o1", "normal", { delayPenalty: 25 });
 
     await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        quantity: 2,
-        maxResponseTimestamp: new Date(Date.now() + 30000).toISOString(),
-      }),
+      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
     });
 
-    // Submit cutting plan → status becomes 'cutting'
     await app.request("/orders/o1/cutting-plan", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ x: 10, y: 10 }),
+      body: JSON.stringify({ placements: [{ pieceId, x: 10, y: 10 }] }),
     });
   });
 
@@ -413,15 +379,18 @@ describe("Cutting freeze", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       orderId: string;
-      rectangle: { x: number; y: number; w: number; h: number };
+      placements: Array<{ pieceId: string; x: number; y: number; pieceW: number; pieceH: number }>;
     };
     expect(body.orderId).toBe("o1");
-    expect(body.rectangle.x).toBe(10);
-    expect(body.rectangle.y).toBe(10);
-    expect(body.rectangle.w).toBe(50);
-    expect(body.rectangle.h).toBe(50);
+    expect(body.placements).toHaveLength(1);
+    expect(body.placements[0].x).toBe(10);
+    expect(body.placements[0].y).toBe(10);
+    expect(body.placements[0].pieceW).toBe(50);
+    expect(body.placements[0].pieceH).toBe(50);
   });
 });
+
+// ─── Geometry domain ──────────────────────────────────────────────────────────
 
 describe("Geometry domain", () => {
   it("validates rectangle within support", async () => {
@@ -432,10 +401,12 @@ describe("Geometry domain", () => {
   });
 });
 
+// ─── Scoring domain ───────────────────────────────────────────────────────────
+
 describe("Scoring domain", () => {
   it("calculates cutting time correctly", async () => {
     const { calculateCuttingTime } = await import("../domain/scoring");
-    // 1 piece type: qty=2, 50×50, perimeter=200, laserSpeed=10 → 200*2/10 = 40s
+    // qty=2, 50×50, perimeter=200, laserSpeed=10 → 200*2/10 = 40s
     expect(calculateCuttingTime([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 0 }], 10)).toBe(
       40,
     );
@@ -457,6 +428,8 @@ describe("Scoring domain", () => {
     ).toBe(15);
   });
 });
+
+// ─── Status recalculation ─────────────────────────────────────────────────────
 
 describe("Status recalculation", () => {
   it("assigns premium to top tier and low-cost to bottom", async () => {
