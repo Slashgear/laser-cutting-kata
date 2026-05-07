@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "bun:test";
 import { Hono } from "hono";
 import { createInMemoryDb } from "../db/client";
 import { franchiseeRoutes } from "../routes/franchisee";
-import { orderRoutes } from "../routes/orders";
+import { orderRoutes, completeCutting } from "../routes/orders";
 import { adminRoutes } from "../routes/admin";
 
 type AppEnv = {
@@ -86,6 +86,25 @@ function insertOrder(
   );
 
   return pieceId;
+}
+
+/** Claim an order and place it into 'cutting' status with the given placements. */
+async function claimAndSubmitPlan(
+  app: ReturnType<typeof buildApp>,
+  token: string,
+  orderId: string,
+  placements: Array<{ pieceId: string; x: number; y: number }>,
+) {
+  await app.request(`/orders/${orderId}/claim`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  return app.request(`/orders/${orderId}/cutting-plan`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ placements }),
+  });
 }
 
 // ─── Franchisee registration ──────────────────────────────────────────────────
@@ -207,7 +226,7 @@ describe("Claim flow", () => {
     const res = await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { order: { status: string } };
@@ -223,7 +242,7 @@ describe("Claim flow", () => {
     await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
 
     insertOrder(db, "o2", "normal");
@@ -231,7 +250,7 @@ describe("Claim flow", () => {
     const res = await app.request("/orders/o2/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
     expect(res.status).toBe(400);
   });
@@ -242,15 +261,15 @@ describe("Claim flow", () => {
     const res = await app.request("/orders/op1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
     expect(res.status).toBe(403);
   });
 });
 
-// ─── Cutting plan and validation ──────────────────────────────────────────────
+// ─── Cutting plan — valid submissions ─────────────────────────────────────────
 
-describe("Cutting plan and validation", () => {
+describe("Cutting plan — valid submissions", () => {
   let db: ReturnType<typeof createInMemoryDb>;
   let app: ReturnType<typeof buildApp>;
   let token: string;
@@ -266,35 +285,290 @@ describe("Cutting plan and validation", () => {
       body: JSON.stringify({ id: "p1", name: "Player 1" }),
     });
     token = ((await r.json()) as { token: string }).token;
+    pieceId = insertOrder(db, "o1", "normal"); // 2 copies of 50×50 on 200×200
+  });
 
-    pieceId = insertOrder(db, "o1", "normal");
+  it("accepts non-overlapping placements side by side", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 50, y: 0 }, // touching edge, not overlapping
+    ]);
+    expect(res.status).toBe(200);
+    const order = db.query("SELECT status FROM orders WHERE id = 'o1'").get() as { status: string };
+    expect(order.status).toBe("cutting");
+  });
+
+  it("accepts placements stacked vertically", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 0, y: 50 }, // touching edge, not overlapping
+    ]);
+    expect(res.status).toBe(200);
+  });
+
+  it("accepts placements far apart", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 100, y: 100 },
+    ]);
+    expect(res.status).toBe(200);
+  });
+});
+
+// ─── Cutting plan — overlap rejection ────────────────────────────────────────
+
+describe("Cutting plan — overlap rejection", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+  let pieceId: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+    pieceId = insertOrder(db, "o1", "normal"); // 2 copies of 50×50 on 200×200
+  });
+
+  it("rejects two copies at the exact same position", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 0, y: 0 },
+    ]);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toInclude("overlap");
+  });
+
+  it("rejects partial overlap (shifted by 1 unit)", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 1, y: 1 }, // overlaps with [0,0,50,50]
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects overlap between different piece types", async () => {
+    // Insert a second piece type on the same order
+    const pieceId2 = crypto.randomUUID();
+    db.run(
+      `INSERT INTO order_pieces (id, order_id, piece_w, piece_h, qty, gain_per_piece, sort_index)
+       VALUES (?, 'o1', 30, 30, 1, 500, 1)`,
+      [pieceId2],
+    );
 
     await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
-  });
 
-  it("accepts a valid cutting plan and starts the cut", async () => {
     const res = await app.request("/orders/o1/cutting-plan", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         placements: [
-          { pieceId, x: 10, y: 10 },
-          { pieceId, x: 70, y: 10 },
+          { pieceId, x: 0, y: 0 },    // 50×50 at origin
+          { pieceId, x: 60, y: 0 },   // 50×50, no overlap with first
+          { pieceId2, x: 10, y: 10 }, // 30×30 overlaps with first 50×50
         ],
       }),
     });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { cuttingEndsAt: string };
-    expect(body.cuttingEndsAt).toBeString();
+    expect(res.status).toBe(400);
+  });
+});
 
-    const order = db.query("SELECT status FROM orders WHERE id = 'o1'").get() as {
-      status: string;
-    };
-    expect(order.status).toBe("cutting");
+// ─── Cutting plan — schema rejection ─────────────────────────────────────────
+
+describe("Cutting plan — schema rejection", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+  let pieceId: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+    pieceId = insertOrder(db, "o1", "normal"); // qty = 2
+
+    await app.request("/orders/o1/claim", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+  });
+
+  it("rejects unknown piece id", async () => {
+    const res = await app.request("/orders/o1/cutting-plan", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        placements: [
+          { pieceId, x: 0, y: 0 },
+          { pieceId: crypto.randomUUID(), x: 50, y: 0 },
+        ],
+      }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects too few placements for a piece", async () => {
+    const res = await app.request("/orders/o1/cutting-plan", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        placements: [{ pieceId, x: 0, y: 0 }], // qty=2 but only 1 placement
+      }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects too many placements for a piece", async () => {
+    const res = await app.request("/orders/o1/cutting-plan", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        placements: [
+          { pieceId, x: 0, y: 0 },
+          { pieceId, x: 60, y: 0 },
+          { pieceId, x: 0, y: 60 }, // qty=2 but 3 placements
+        ],
+      }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+// ─── Cutting completion — penalty application ─────────────────────────────────
+
+describe("Cutting completion — penalty application", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+  let franchiseeId: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+    franchiseeId = "p1";
+  });
+
+  function earnings() {
+    return (db.query("SELECT total_earnings FROM franchisees WHERE id = 'p1'").get() as { total_earnings: number }).total_earnings;
+  }
+
+  function forceCuttingState(orderId: string, pieceId: string, placements: Array<{ pieceId: string; x: number; y: number; w: number; h: number }>) {
+    db.run("UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = ?", [
+      Date.now() - 1,
+      orderId,
+    ]);
+    db.run("UPDATE franchisees SET current_order_id = ? WHERE id = 'p1'", [orderId]);
+    db.run("INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, 'p1', ?)", [orderId, Date.now()]);
+    const ins = db.prepare(
+      "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)",
+    );
+    placements.forEach((pl, idx) => ins.run(orderId, pl.pieceId, idx, pl.x, pl.y));
+  }
+
+  it("applies full gain for a valid cut", async () => {
+    const pieceId = insertOrder(db, "o1", "normal", {
+      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+    });
+    forceCuttingState("o1", pieceId, [
+      { pieceId, x: 0, y: 0, w: 50, h: 50 },
+      { pieceId, x: 60, y: 0, w: 50, h: 50 },
+    ]);
+
+    completeCutting(db, "o1");
+
+    // gain = 2 * 10 = 20, no penalties → 2000 cents
+    expect(earnings()).toBe(2000);
+  });
+
+  it("applies error_penalty when a piece is out of bounds", async () => {
+    // supportW=200, pieceW=50 → x=160 makes it overflow (160+50=210 > 200)
+    const pieceId = insertOrder(db, "o1", "normal", {
+      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+    });
+    forceCuttingState("o1", pieceId, [
+      { pieceId, x: 0, y: 0, w: 50, h: 50 },
+      { pieceId, x: 160, y: 0, w: 50, h: 50 }, // overflows right edge
+    ]);
+
+    completeCutting(db, "o1");
+
+    // gain = 2*10 - error(5) = 15 → 1500 cents
+    expect(earnings()).toBe(1500);
+  });
+
+  it("applies error_penalty when placements overlap in the DB", async () => {
+    // We bypass submission validation by writing directly to the DB
+    const pieceId = insertOrder(db, "o1", "normal", {
+      qty: 2, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 5,
+    });
+    db.run("UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = 'o1'", [Date.now() - 1]);
+    db.run("UPDATE franchisees SET current_order_id = 'o1' WHERE id = 'p1'");
+    db.run("INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES ('o1', 'p1', ?)", [Date.now()]);
+    const ins = db.prepare(
+      "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)",
+    );
+    ins.run("o1", pieceId, 0, 0, 0);
+    ins.run("o1", pieceId, 1, 5, 5); // overlaps with first copy
+
+    completeCutting(db, "o1");
+
+    // gain = 2*10 - error(5) = 15 → 1500 cents
+    expect(earnings()).toBe(1500);
+  });
+
+  it("applies delay_penalty when cut ends after deadline", async () => {
+    const pieceId = insertOrder(db, "o1", "normal", {
+      qty: 1, gainPerPiece: 10, errorPenalty: 5, delayPenalty: 8,
+      deadline: Date.now() - 1, // already expired
+    });
+    forceCuttingState("o1", pieceId, [
+      { pieceId, x: 0, y: 0, w: 50, h: 50 },
+    ]);
+
+    completeCutting(db, "o1");
+
+    // gain = 1*10 - delay(8) = 2 → 200 cents
+    expect(earnings()).toBe(200);
+  });
+
+  it("applies both penalties when out of bounds AND late", async () => {
+    const pieceId = insertOrder(db, "o1", "normal", {
+      qty: 1, gainPerPiece: 20, errorPenalty: 5, delayPenalty: 8,
+      deadline: Date.now() - 1,
+    });
+    forceCuttingState("o1", pieceId, [
+      { pieceId, x: 160, y: 0, w: 50, h: 50 }, // overflows
+    ]);
+
+    completeCutting(db, "o1");
+
+    // gain = 1*20 - error(5) - delay(8) = 7 → 700 cents
+    expect(earnings()).toBe(700);
   });
 });
 
@@ -321,7 +595,7 @@ describe("Cancellation", () => {
     await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
   });
 
@@ -366,7 +640,7 @@ describe("Cutting freeze", () => {
     await app.request("/orders/o1/claim", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ maxResponseTimestamp: new Date(Date.now() + 30000).toISOString() }),
+      body: JSON.stringify({}),
     });
 
     await app.request("/orders/o1/cutting-plan", {
@@ -374,8 +648,8 @@ describe("Cutting freeze", () => {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         placements: [
-          { pieceId, x: 10, y: 10 },
-          { pieceId, x: 70, y: 10 },
+          { pieceId, x: 0, y: 0 },
+          { pieceId, x: 60, y: 0 },
         ],
       }),
     });
@@ -402,35 +676,100 @@ describe("Cutting freeze", () => {
     };
     expect(body.orderId).toBe("o1");
     expect(body.placements).toHaveLength(2);
-    expect(body.placements[0].x).toBe(10);
-    expect(body.placements[0].y).toBe(10);
+    expect(body.placements[0].x).toBe(0);
+    expect(body.placements[0].y).toBe(0);
     expect(body.placements[0].pieceW).toBe(50);
     expect(body.placements[0].pieceH).toBe(50);
-    expect(body.placements[1].x).toBe(70);
-    expect(body.placements[1].y).toBe(10);
+    expect(body.placements[1].x).toBe(60);
+    expect(body.placements[1].y).toBe(0);
   });
 });
 
 // ─── Geometry domain ──────────────────────────────────────────────────────────
 
-describe("Geometry domain", () => {
-  it("validates rectangle within support", async () => {
+describe("Geometry domain — validateRectangle", () => {
+  it("accepts a piece well inside the support", async () => {
     const { validateRectangle } = await import("../domain/geometry");
     expect(validateRectangle(0, 0, 50, 50, 200, 200)).toBe(true);
-    expect(validateRectangle(160, 0, 50, 50, 200, 200)).toBe(false);
+    expect(validateRectangle(10, 10, 50, 50, 200, 200)).toBe(true);
+  });
+
+  it("accepts a piece that exactly fills the support", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
+    expect(validateRectangle(0, 0, 200, 200, 200, 200)).toBe(true);
+  });
+
+  it("accepts a piece touching the right and bottom edges", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
+    expect(validateRectangle(150, 150, 50, 50, 200, 200)).toBe(true); // 150+50==200 ✓
+  });
+
+  it("rejects when piece overflows right edge by 1", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
+    expect(validateRectangle(151, 0, 50, 50, 200, 200)).toBe(false); // 151+50=201
+  });
+
+  it("rejects when piece overflows bottom edge by 1", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
+    expect(validateRectangle(0, 151, 50, 50, 200, 200)).toBe(false);
+  });
+
+  it("rejects negative x", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
     expect(validateRectangle(-1, 0, 50, 50, 200, 200)).toBe(false);
   });
 
-  it("detects overlapping rectangles", async () => {
+  it("rejects negative y", async () => {
+    const { validateRectangle } = await import("../domain/geometry");
+    expect(validateRectangle(0, -1, 50, 50, 200, 200)).toBe(false);
+  });
+});
+
+describe("Geometry domain — rectanglesOverlap", () => {
+  it("detects partial overlap (shifted diagonally)", async () => {
     const { rectanglesOverlap } = await import("../domain/geometry");
-    // Overlapping
     expect(rectanglesOverlap(0, 0, 50, 50, 25, 25, 50, 50)).toBe(true);
-    // Touching edges only (not overlapping)
-    expect(rectanglesOverlap(0, 0, 50, 50, 50, 0, 50, 50)).toBe(false);
-    // Completely separate
-    expect(rectanglesOverlap(0, 0, 50, 50, 100, 100, 50, 50)).toBe(false);
-    // One fully inside the other
+  });
+
+  it("detects full containment (small inside large)", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
     expect(rectanglesOverlap(0, 0, 100, 100, 10, 10, 20, 20)).toBe(true);
+  });
+
+  it("detects full containment (large around small)", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(10, 10, 20, 20, 0, 0, 100, 100)).toBe(true);
+  });
+
+  it("detects identical rectangles as overlapping", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(10, 10, 50, 50, 10, 10, 50, 50)).toBe(true);
+  });
+
+  it("does NOT flag touching right edges as overlapping", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    // A ends at x=50, B starts at x=50
+    expect(rectanglesOverlap(0, 0, 50, 50, 50, 0, 50, 50)).toBe(false);
+  });
+
+  it("does NOT flag touching bottom edges as overlapping", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(0, 0, 50, 50, 0, 50, 50, 50)).toBe(false);
+  });
+
+  it("does NOT flag completely separate rectangles", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(0, 0, 50, 50, 100, 100, 50, 50)).toBe(false);
+  });
+
+  it("does NOT flag one-unit gap between rectangles", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(0, 0, 50, 50, 51, 0, 50, 50)).toBe(false);
+  });
+
+  it("detects overlap shifted by just 1 unit (partial)", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    expect(rectanglesOverlap(0, 0, 50, 50, 49, 0, 50, 50)).toBe(true);
   });
 });
 
@@ -459,6 +798,14 @@ describe("Scoring domain", () => {
     expect(
       calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, false, true),
     ).toBe(15);
+  });
+
+  it("subtracts both penalties when invalid and late", async () => {
+    const { calculateGain } = await import("../domain/scoring");
+    // gross = 2*10 = 20, error=5, delay=5 → 10
+    expect(
+      calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, true, true),
+    ).toBe(10);
   });
 });
 

@@ -213,6 +213,20 @@ export function orderRoutes(db: Database) {
       }
     }
 
+    // Reject plans with overlapping placements — cuts cannot intersect
+    const submittedRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+    for (const piece of pieces) {
+      for (const copy of placementsByPiece.get(piece.id)!) {
+        const r = { x: copy.x, y: copy.y, w: piece.piece_w, h: piece.piece_h };
+        for (const existing of submittedRects) {
+          if (rectanglesOverlap(r.x, r.y, r.w, r.h, existing.x, existing.y, existing.w, existing.h)) {
+            return c.json({ error: "Placements overlap — cuts cannot intersect" }, 400);
+          }
+        }
+        submittedRects.push(r);
+      }
+    }
+
     const config = db.query("SELECT laser_speed FROM admin_config WHERE id = 1").get() as {
       laser_speed: number;
     };
@@ -322,7 +336,7 @@ export function orderRoutes(db: Database) {
   return app;
 }
 
-function completeCutting(db: Database, orderId: string): void {
+export function completeCutting(db: Database, orderId: string): void {
   const order = db
     .query("SELECT * FROM orders WHERE id = ? AND status = 'cutting'")
     .get(orderId) as OrderRow | null;
