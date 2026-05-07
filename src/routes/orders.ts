@@ -50,6 +50,7 @@ const cuttingPlanSchema = z.object({
         pieceId: z.string().uuid(),
         x: z.number(),
         y: z.number(),
+        flipped: z.boolean().default(false),
       }),
     )
     .min(1),
@@ -68,7 +69,8 @@ export function orderRoutes(db: Database) {
 
     const placements = db
       .query(
-        `SELECT cpp.piece_id, cpp.copy_index, cpp.rect_x, cpp.rect_y, op.piece_w, op.piece_h
+        `SELECT cpp.piece_id, cpp.copy_index, cpp.rect_x, cpp.rect_y, cpp.flipped,
+                op.piece_w, op.piece_h
          FROM cutting_plan_placements cpp
          JOIN order_pieces op ON op.id = cpp.piece_id
          WHERE cpp.order_id = ?
@@ -79,6 +81,7 @@ export function orderRoutes(db: Database) {
       copy_index: number;
       rect_x: number;
       rect_y: number;
+      flipped: number;
       piece_w: number;
       piece_h: number;
     }>;
@@ -92,14 +95,18 @@ export function orderRoutes(db: Database) {
       franchiseeId: plan.franchisee_id,
       submittedAt: new Date(plan.submitted_at).toISOString(),
       laserUpgrade: franchiseeUpgrade?.laser_upgrade ?? 0,
-      placements: placements.map((p) => ({
-        pieceId: p.piece_id,
-        copyIndex: p.copy_index,
-        x: p.rect_x,
-        y: p.rect_y,
-        pieceW: p.piece_w,
-        pieceH: p.piece_h,
-      })),
+      placements: placements.map((p) => {
+        const flipped = p.flipped === 1;
+        return {
+          pieceId: p.piece_id,
+          copyIndex: p.copy_index,
+          x: p.rect_x,
+          y: p.rect_y,
+          flipped,
+          pieceW: flipped ? p.piece_h : p.piece_w,
+          pieceH: flipped ? p.piece_w : p.piece_h,
+        };
+      }),
     });
   });
 
@@ -215,13 +222,13 @@ export function orderRoutes(db: Database) {
     const pieceIds = new Set(pieces.map((p) => p.id));
 
     // Group incoming placements by pieceId
-    const placementsByPiece = new Map<string, Array<{ x: number; y: number }>>();
+    const placementsByPiece = new Map<string, Array<{ x: number; y: number; flipped: boolean }>>();
     for (const p of placements) {
       if (!pieceIds.has(p.pieceId)) {
         return c.json({ error: `Unknown piece id ${p.pieceId}` }, 400);
       }
       if (!placementsByPiece.has(p.pieceId)) placementsByPiece.set(p.pieceId, []);
-      placementsByPiece.get(p.pieceId)!.push({ x: p.x, y: p.y });
+      placementsByPiece.get(p.pieceId)!.push({ x: p.x, y: p.y, flipped: p.flipped });
     }
     for (const piece of pieces) {
       const copies = placementsByPiece.get(piece.id) ?? [];
@@ -238,16 +245,9 @@ export function orderRoutes(db: Database) {
     // Reject plans where any placement exceeds the support boundaries
     for (const piece of pieces) {
       for (const copy of placementsByPiece.get(piece.id)!) {
-        if (
-          !validateRectangle(
-            copy.x,
-            copy.y,
-            piece.piece_w,
-            piece.piece_h,
-            order.support_w,
-            order.support_h,
-          )
-        ) {
+        const w = copy.flipped ? piece.piece_h : piece.piece_w;
+        const h = copy.flipped ? piece.piece_w : piece.piece_h;
+        if (!validateRectangle(copy.x, copy.y, w, h, order.support_w, order.support_h)) {
           return c.json({ error: "Placement exceeds support boundaries" }, 400);
         }
       }
@@ -257,7 +257,9 @@ export function orderRoutes(db: Database) {
     const submittedRects: Array<{ x: number; y: number; w: number; h: number }> = [];
     for (const piece of pieces) {
       for (const copy of placementsByPiece.get(piece.id)!) {
-        const r = { x: copy.x, y: copy.y, w: piece.piece_w, h: piece.piece_h };
+        const w = copy.flipped ? piece.piece_h : piece.piece_w;
+        const h = copy.flipped ? piece.piece_w : piece.piece_h;
+        const r = { x: copy.x, y: copy.y, w, h };
         for (const existing of submittedRects) {
           if (
             rectanglesOverlap(r.x, r.y, r.w, r.h, existing.x, existing.y, existing.w, existing.h)
@@ -300,12 +302,12 @@ export function orderRoutes(db: Database) {
       Date.now(),
     ]);
     const insertPlacement = db.prepare(
-      `INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y, flipped) VALUES (?, ?, ?, ?, ?, ?)`,
     );
     for (const piece of pieces) {
       const copies = placementsByPiece.get(piece.id)!;
       copies.forEach((copy, idx) => {
-        insertPlacement.run(orderId, piece.id, idx, copy.x, copy.y);
+        insertPlacement.run(orderId, piece.id, idx, copy.x, copy.y, copy.flipped ? 1 : 0);
       });
     }
 
@@ -387,11 +389,19 @@ export function completeCutting(db: Database, orderId: string): void {
   const pieces = fetchPieces(db, orderId);
   const placements = db
     .query(
-      "SELECT piece_id, rect_x, rect_y FROM cutting_plan_placements WHERE order_id = ? ORDER BY piece_id, copy_index",
+      "SELECT piece_id, rect_x, rect_y, flipped FROM cutting_plan_placements WHERE order_id = ? ORDER BY piece_id, copy_index",
     )
-    .all(orderId) as Array<{ piece_id: string; rect_x: number; rect_y: number }>;
+    .all(orderId) as Array<{
+    piece_id: string;
+    rect_x: number;
+    rect_y: number;
+    flipped: number;
+  }>;
 
-  const placementsByPiece = new Map<string, Array<{ rect_x: number; rect_y: number }>>();
+  const placementsByPiece = new Map<
+    string,
+    Array<{ rect_x: number; rect_y: number; flipped: number }>
+  >();
   for (const pl of placements) {
     if (!placementsByPiece.has(pl.piece_id)) placementsByPiece.set(pl.piece_id, []);
     placementsByPiece.get(pl.piece_id)!.push(pl);
@@ -406,19 +416,12 @@ export function completeCutting(db: Database, orderId: string): void {
       continue;
     }
     for (const pl of copies) {
-      if (
-        !validateRectangle(
-          pl.rect_x,
-          pl.rect_y,
-          piece.piece_w,
-          piece.piece_h,
-          order.support_w,
-          order.support_h,
-        )
-      ) {
+      const w = pl.flipped ? piece.piece_h : piece.piece_w;
+      const h = pl.flipped ? piece.piece_w : piece.piece_h;
+      if (!validateRectangle(pl.rect_x, pl.rect_y, w, h, order.support_w, order.support_h)) {
         anyInvalid = true;
       }
-      allRects.push({ x: pl.rect_x, y: pl.rect_y, w: piece.piece_w, h: piece.piece_h });
+      allRects.push({ x: pl.rect_x, y: pl.rect_y, w, h });
     }
   }
   for (let i = 0; i < allRects.length; i++) {

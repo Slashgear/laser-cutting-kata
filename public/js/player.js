@@ -336,9 +336,22 @@ async function confirmClaim() {
 // ── Cutting plan visualizer ───────────────────────────────────────────────
 
 let currentOrderForPlan = null;
+const flipStates = new Map(); // key: `${pieceIdx}-${copyIdx}` → boolean
+
+function isFlipped(i, copy) { return flipStates.get(`${i}-${copy}`) ?? false; }
+
+function toggleFlip(i, copy) {
+  const key = `${i}-${copy}`;
+  flipStates.set(key, !flipStates.get(key));
+  // Update button label to reflect new state
+  const btn = document.getElementById(`flip-btn-${i}-${copy}`);
+  if (btn) btn.textContent = flipStates.get(key) ? '⟳ Flipped' : '⟳ Flip';
+  updateViz();
+}
 
 function showPlanPage(order) {
   currentOrderForPlan = order;
+  flipStates.clear();
   const gain = estimatedGain(order);
   document.getElementById('plan-info').innerHTML = `
     <div class="info-item"><div class="label">Support</div><div class="value">${order.supportW}×${order.supportH} ${order.unit}</div></div>
@@ -359,6 +372,7 @@ function showPlanPage(order) {
         <div class="piece-info" style="font-size:0.7rem">Copy ${copy + 1}</div>
         <div class="piece-coord">X <input type="number" min="0" step="1" value="0" id="piece-x-${i}-${copy}" oninput="updateViz()"></div>
         <div class="piece-coord">Y <input type="number" min="0" step="1" value="0" id="piece-y-${i}-${copy}" oninput="updateViz()"></div>
+        <button id="flip-btn-${i}-${copy}" onclick="toggleFlip(${i},${copy})" style="font-size:0.68rem;padding:2px 6px;border-radius:4px;border:1px solid #555;background:#1a1a1a;color:#ccc;cursor:pointer">⟳ Flip</button>
         <div class="piece-valid-indicator pv-ok" id="piece-valid-${i}-${copy}">✓</div>
       </div>`).join('');
     return header + rows;
@@ -408,13 +422,16 @@ function updateViz() {
   const o = currentOrderForPlan;
   if (!o) return;
 
-  // Collect all placed rects for overlap detection
+  // Collect all placed rects for overlap detection (using effective dimensions)
   const placed = [];
   o.pieces.forEach((p, i) => {
     Array.from({ length: p.qty }, (_, copy) => {
       const x = parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0;
       const y = parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0;
-      placed.push({ i, copy, x, y, w: p.pieceW, h: p.pieceH });
+      const flipped = isFlipped(i, copy);
+      const w = flipped ? p.pieceH : p.pieceW;
+      const h = flipped ? p.pieceW : p.pieceH;
+      placed.push({ i, copy, x, y, w, h });
     });
   });
 
@@ -437,7 +454,10 @@ function updateViz() {
     Array.from({ length: p.qty }, (_, copy) => {
       const x = parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0;
       const y = parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0;
-      const inBounds = x >= 0 && y >= 0 && x + p.pieceW <= o.supportW && y + p.pieceH <= o.supportH;
+      const flipped = isFlipped(i, copy);
+      const w = flipped ? p.pieceH : p.pieceW;
+      const h = flipped ? p.pieceW : p.pieceH;
+      const inBounds = x >= 0 && y >= 0 && x + w <= o.supportW && y + h <= o.supportH;
       const hasOverlap = overlapping.has(`${i}-${copy}`);
       const valid = inBounds && !hasOverlap;
       if (!valid) allValid = false;
@@ -445,6 +465,7 @@ function updateViz() {
       const rect = document.getElementById(`viz-piece-${i}-${copy}`);
       if (rect) {
         rect.setAttribute('x', x); rect.setAttribute('y', y);
+        rect.setAttribute('width', w); rect.setAttribute('height', h);
         rect.setAttribute('fill', valid ? c.fill : 'rgba(239,68,68,0.3)');
         rect.setAttribute('stroke', valid ? c.stroke : '#dc2626');
       }
@@ -453,7 +474,7 @@ function updateViz() {
         label.setAttribute('x', x + o.supportW * 0.02);
         label.setAttribute('y', y + o.supportW * 0.07);
         label.setAttribute('fill', valid ? c.stroke : '#dc2626');
-        label.textContent = `${p.pieceW.toFixed(0)}×${p.pieceH.toFixed(0)}`;
+        label.textContent = `${w.toFixed(0)}×${h.toFixed(0)}`;
       }
       const vi = document.getElementById(`piece-valid-${i}-${copy}`);
       if (vi) {
@@ -486,6 +507,7 @@ async function submitPlan() {
       pieceId: p.id,
       x: parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0,
       y: parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0,
+      flipped: isFlipped(i, copy),
     }))
   );
   const res = await fetch(`/orders/${activeOrder}/cutting-plan`, {

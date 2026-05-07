@@ -216,6 +216,10 @@ components:
         y:
           type: number
           description: Top-left corner Y on the support.
+        flipped:
+          type: boolean
+          default: false
+          description: If true, swap piece width and height (90° rotation).
 
     CuttingPlanRequest:
       type: object
@@ -254,13 +258,14 @@ components:
           type: array
           items:
             type: object
-            required: [pieceId, x, y, pieceW, pieceH]
+            required: [pieceId, x, y, pieceW, pieceH, flipped]
             properties:
               pieceId: { type: string, format: uuid }
               x:       { type: number }
               y:       { type: number }
-              pieceW:  { type: number }
-              pieceH:  { type: number }
+              flipped: { type: boolean, description: "Whether the piece was rotated 90°." }
+              pieceW:  { type: number, description: "Effective width after optional flip." }
+              pieceH:  { type: number, description: "Effective height after optional flip." }
 
     CancelResponse:
       type: object

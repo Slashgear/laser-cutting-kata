@@ -71,6 +71,7 @@ export function applySchema(db: Database): void {
       copy_index INTEGER NOT NULL DEFAULT 0,
       rect_x     REAL NOT NULL,
       rect_y     REAL NOT NULL,
+      flipped    INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (order_id, piece_id, copy_index),
       FOREIGN KEY (order_id) REFERENCES cutting_plans(order_id),
       FOREIGN KEY (piece_id) REFERENCES order_pieces(id)

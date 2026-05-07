@@ -93,7 +93,7 @@ async function claimAndSubmitPlan(
   app: ReturnType<typeof buildApp>,
   token: string,
   orderId: string,
-  placements: Array<{ pieceId: string; x: number; y: number }>,
+  placements: Array<{ pieceId: string; x: number; y: number; flipped?: boolean }>,
 ) {
   await app.request(`/orders/${orderId}/claim`, {
     method: "POST",
@@ -550,7 +550,14 @@ describe("Cutting completion — penalty application", () => {
   function forceCuttingState(
     orderId: string,
     pieceId: string,
-    placements: Array<{ pieceId: string; x: number; y: number; w: number; h: number }>,
+    placements: Array<{
+      pieceId: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      flipped?: boolean;
+    }>,
   ) {
     db.run(
       "UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = ?",
@@ -562,9 +569,11 @@ describe("Cutting completion — penalty application", () => {
       [orderId, Date.now()],
     );
     const ins = db.prepare(
-      "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y, flipped) VALUES (?, ?, ?, ?, ?, ?)",
     );
-    placements.forEach((pl, idx) => ins.run(orderId, pl.pieceId, idx, pl.x, pl.y));
+    placements.forEach((pl, idx) =>
+      ins.run(orderId, pl.pieceId, idx, pl.x, pl.y, pl.flipped ? 1 : 0),
+    );
   }
 
   it("applies full gain for a valid cut", async () => {
@@ -665,6 +674,123 @@ describe("Cutting completion — penalty application", () => {
 
     // gain = 1*20 - error(5) - delay(8) = 7 → 700 cents
     expect(earnings()).toBe(700);
+  });
+});
+
+// ─── Flipped placements ───────────────────────────────────────────────────────
+
+describe("Flipped placements", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+  });
+
+  it("accepts flipped placement that fits only when rotated", async () => {
+    // Support 60×200, piece 50×80. Non-flipped: 50+80=130 ≤ 200 on H but fine.
+    // Let's use a tight support: 55×200, piece 80×50.
+    // Non-flipped: x+80 > 55 → out of bounds. Flipped (50×80): x+50 ≤ 55 → fits.
+    const pieceId = insertOrder(db, "o1", "normal", {
+      supportW: 55,
+      supportH: 200,
+      pieceW: 80,
+      pieceH: 50,
+      qty: 1,
+    });
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0, flipped: true }, // effective 50×80 → fits in 55-wide support
+    ]);
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects flipped placement that still goes out of bounds", async () => {
+    // Support 40×200, piece 80×50. Flipped → 50×80. 50 > 40 → still out of bounds.
+    const pieceId = insertOrder(db, "o1", "normal", {
+      supportW: 40,
+      supportH: 200,
+      pieceW: 80,
+      pieceH: 50,
+      qty: 1,
+    });
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0, flipped: true },
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects flipped and non-flipped copies that overlap", async () => {
+    // 2 copies of 30×60. Copy 0 non-flipped: 30×60 at (0,0). Copy 1 flipped: 60×30 at (10,0) → overlaps.
+    const pieceId = insertOrder(db, "o1", "normal", {
+      supportW: 200,
+      supportH: 200,
+      pieceW: 30,
+      pieceH: 60,
+      qty: 2,
+    });
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0, flipped: false }, // 30×60
+      { pieceId, x: 10, y: 0, flipped: true }, // 60×30 — overlaps with first
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts flipped and non-flipped copies placed without overlap", async () => {
+    // 2 copies of 30×60. Copy 0 non-flipped: 30×60 at (0,0). Copy 1 flipped: 60×30 at (0,70) → no overlap.
+    const pieceId = insertOrder(db, "o1", "normal", {
+      supportW: 200,
+      supportH: 200,
+      pieceW: 30,
+      pieceH: 60,
+      qty: 2,
+    });
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0, flipped: false }, // 30×60, occupies y 0–60
+      { pieceId, x: 0, y: 70, flipped: true }, // 60×30, occupies y 70–100
+    ]);
+    expect(res.status).toBe(200);
+  });
+
+  it("completeCutting uses flipped dimensions for bounds check", async () => {
+    // piece 80×50 on support 55×200 — flipped → 50×80, which fits
+    const pieceId = insertOrder(db, "o1", "normal", {
+      supportW: 55,
+      supportH: 200,
+      pieceW: 80,
+      pieceH: 50,
+      qty: 1,
+      gainPerPiece: 10,
+      errorPenalty: 5,
+    });
+    db.run(
+      "UPDATE orders SET status = 'cutting', claimed_by = 'p1', cutting_ends_at = ? WHERE id = 'o1'",
+      [Date.now() - 1],
+    );
+    db.run("UPDATE franchisees SET current_order_id = 'o1' WHERE id = 'p1'");
+    db.run(
+      "INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES ('o1', 'p1', ?)",
+      [Date.now()],
+    );
+    db.prepare(
+      "INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y, flipped) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run("o1", pieceId, 0, 0, 0, 1); // flipped
+
+    completeCutting(db, "o1");
+
+    const earnings = (
+      db.query("SELECT total_earnings FROM franchisees WHERE id = 'p1'").get() as {
+        total_earnings: number;
+      }
+    ).total_earnings;
+    expect(earnings).toBe(1000); // 1 * 10 = $10 → 1000 cents, no penalty
   });
 });
 
