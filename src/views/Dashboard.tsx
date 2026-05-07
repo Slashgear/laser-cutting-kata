@@ -3,35 +3,29 @@ import { Layout } from "./Layout";
 
 const CSS = `
   body { font-family: 'Courier New', monospace; background: #0a0a0a; color: #e0e0e0; }
-  .page-content {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    grid-template-columns: 1fr 280px;
-    overflow: hidden;
-  }
+  .page-content { display: flex; flex-direction: column; overflow: hidden; }
   #stats-bar {
-    grid-column: 1 / -1;
-    background: #111;
-    border-bottom: 1px solid #222;
-    padding: 8px 20px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
+    background: #111; border-bottom: 1px solid #222;
+    padding: 8px 20px; display: flex; align-items: center; gap: 16px; flex-shrink: 0;
   }
-  .status-pill {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.72rem;
-    color: #888;
-  }
+  .status-pill { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #888; }
   .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
   .dot.connected    { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
   .dot.disconnected { background: #ef4444; }
   #stats { margin-left: auto; display: flex; gap: 16px; font-size: 0.72rem; }
   .stat { color: #888; }
   .stat span { color: #fff; font-weight: bold; }
-  main { overflow-y: auto; padding: 16px; }
+  #chart-section {
+    flex-shrink: 0; padding: 12px 20px;
+    border-bottom: 1px solid #222; background: #0d0d0d;
+  }
+  #chart-section h2 {
+    font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase;
+    color: #444; margin-bottom: 8px; text-align: center;
+  }
+  #chart-svg { width: 100%; height: 200px; display: block; }
+  #chart-empty { color: #333; font-size: 0.72rem; text-align: center; padding: 60px 0; }
+  main { flex: 1; overflow-y: auto; padding: 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
   thead th {
     text-align: left; padding: 6px 10px;
@@ -55,13 +49,6 @@ const CSS = `
   .cat-normal  { color: #888; }
   .flash { animation: flash 1.2s ease-out; }
   @keyframes flash { 0% { background: #2a1a00; } 100% { background: transparent; } }
-  aside { border-left: 1px solid #222; padding: 16px; overflow: hidden; background: #0d0d0d; display: flex; flex-direction: column; }
-  aside h2 {
-    font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase;
-    color: #555; margin-bottom: 8px; border-bottom: 1px solid #222; padding-bottom: 8px; flex-shrink: 0;
-  }
-  #chart-svg { width: 100%; flex: 1; display: block; }
-  #chart-empty { color: #333; font-size: 0.72rem; text-align: center; padding-top: 60px; }
   .countdown { color: #fb923c; font-size: 0.7rem; }
 `;
 
@@ -83,6 +70,12 @@ export function DashboardView() {
           <div class="stat">Cutting <span id="count-cutting">0</span></div>
           <div class="stat">Done <span id="count-completed">0</span></div>
         </div>
+      </div>
+
+      <div id="chart-section">
+        <h2>Earnings Curves</h2>
+        <svg id="chart-svg"></svg>
+        <div id="chart-empty">No transactions yet</div>
       </div>
 
       <main>
@@ -109,12 +102,6 @@ export function DashboardView() {
           </tbody>
         </table>
       </main>
-
-      <aside>
-        <h2>Earnings Curves</h2>
-        <svg id="chart-svg"></svg>
-        <div id="chart-empty">No transactions yet</div>
-      </aside>
 
       <script src="/js/dashboard.js"></script>
     `,

@@ -280,7 +280,12 @@ describe("Cutting plan and validation", () => {
     const res = await app.request("/orders/o1/cutting-plan", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ placements: [{ pieceId, x: 10, y: 10 }] }),
+      body: JSON.stringify({
+        placements: [
+          { pieceId, x: 10, y: 10 },
+          { pieceId, x: 70, y: 10 },
+        ],
+      }),
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { cuttingEndsAt: string };
@@ -367,7 +372,12 @@ describe("Cutting freeze", () => {
     await app.request("/orders/o1/cutting-plan", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ placements: [{ pieceId, x: 10, y: 10 }] }),
+      body: JSON.stringify({
+        placements: [
+          { pieceId, x: 10, y: 10 },
+          { pieceId, x: 70, y: 10 },
+        ],
+      }),
     });
   });
 
@@ -391,11 +401,13 @@ describe("Cutting freeze", () => {
       placements: Array<{ pieceId: string; x: number; y: number; pieceW: number; pieceH: number }>;
     };
     expect(body.orderId).toBe("o1");
-    expect(body.placements).toHaveLength(1);
+    expect(body.placements).toHaveLength(2);
     expect(body.placements[0].x).toBe(10);
     expect(body.placements[0].y).toBe(10);
     expect(body.placements[0].pieceW).toBe(50);
     expect(body.placements[0].pieceH).toBe(50);
+    expect(body.placements[1].x).toBe(70);
+    expect(body.placements[1].y).toBe(10);
   });
 });
 

@@ -50,14 +50,15 @@ export function orderRoutes(db: Database) {
 
     const placements = db
       .query(
-        `SELECT cpp.piece_id, cpp.rect_x, cpp.rect_y, op.piece_w, op.piece_h
+        `SELECT cpp.piece_id, cpp.copy_index, cpp.rect_x, cpp.rect_y, op.piece_w, op.piece_h
          FROM cutting_plan_placements cpp
          JOIN order_pieces op ON op.id = cpp.piece_id
          WHERE cpp.order_id = ?
-         ORDER BY op.sort_index`,
+         ORDER BY op.sort_index, cpp.copy_index`,
       )
       .all(orderId) as Array<{
       piece_id: string;
+      copy_index: number;
       rect_x: number;
       rect_y: number;
       piece_w: number;
@@ -75,6 +76,7 @@ export function orderRoutes(db: Database) {
       laserUpgrade: franchiseeUpgrade?.laser_upgrade ?? 0,
       placements: placements.map((p) => ({
         pieceId: p.piece_id,
+        copyIndex: p.copy_index,
         x: p.rect_x,
         y: p.rect_y,
         pieceW: p.piece_w,
@@ -186,18 +188,28 @@ export function orderRoutes(db: Database) {
       return c.json({ error: "This order belongs to another franchisee" }, 400);
     }
 
-    // Verify all pieces of this order are covered
+    // Verify all pieces are covered with exactly qty placements each
     const pieces = fetchPieces(db, orderId);
     const pieceIds = new Set(pieces.map((p) => p.id));
-    const placedIds = new Set(placements.map((p) => p.pieceId));
-    for (const id of pieceIds) {
-      if (!placedIds.has(id)) {
-        return c.json({ error: `Missing placement for piece ${id}` }, 400);
+
+    // Group incoming placements by pieceId
+    const placementsByPiece = new Map<string, Array<{ x: number; y: number }>>();
+    for (const p of placements) {
+      if (!pieceIds.has(p.pieceId)) {
+        return c.json({ error: `Unknown piece id ${p.pieceId}` }, 400);
       }
+      if (!placementsByPiece.has(p.pieceId)) placementsByPiece.set(p.pieceId, []);
+      placementsByPiece.get(p.pieceId)!.push({ x: p.x, y: p.y });
     }
-    for (const id of placedIds) {
-      if (!pieceIds.has(id)) {
-        return c.json({ error: `Unknown piece id ${id}` }, 400);
+    for (const piece of pieces) {
+      const copies = placementsByPiece.get(piece.id) ?? [];
+      if (copies.length !== piece.qty) {
+        return c.json(
+          {
+            error: `Expected ${piece.qty} placement(s) for piece ${piece.id}, got ${copies.length}`,
+          },
+          400,
+        );
       }
     }
 
@@ -232,10 +244,13 @@ export function orderRoutes(db: Database) {
       Date.now(),
     ]);
     const insertPlacement = db.prepare(
-      `INSERT INTO cutting_plan_placements (order_id, piece_id, rect_x, rect_y) VALUES (?, ?, ?, ?)`,
+      `INSERT INTO cutting_plan_placements (order_id, piece_id, copy_index, rect_x, rect_y) VALUES (?, ?, ?, ?, ?)`,
     );
-    for (const p of placements) {
-      insertPlacement.run(orderId, p.pieceId, p.x, p.y);
+    for (const piece of pieces) {
+      const copies = placementsByPiece.get(piece.id)!;
+      copies.forEach((copy, idx) => {
+        insertPlacement.run(orderId, piece.id, idx, copy.x, copy.y);
+      });
     }
 
     emitToDashboards({
@@ -315,26 +330,37 @@ function completeCutting(db: Database, orderId: string): void {
 
   const pieces = fetchPieces(db, orderId);
   const placements = db
-    .query("SELECT piece_id, rect_x, rect_y FROM cutting_plan_placements WHERE order_id = ?")
+    .query(
+      "SELECT piece_id, rect_x, rect_y FROM cutting_plan_placements WHERE order_id = ? ORDER BY piece_id, copy_index",
+    )
     .all(orderId) as Array<{ piece_id: string; rect_x: number; rect_y: number }>;
 
-  const placementMap = new Map(placements.map((p) => [p.piece_id, p]));
+  const placementsByPiece = new Map<string, Array<{ rect_x: number; rect_y: number }>>();
+  for (const pl of placements) {
+    if (!placementsByPiece.has(pl.piece_id)) placementsByPiece.set(pl.piece_id, []);
+    placementsByPiece.get(pl.piece_id)!.push(pl);
+  }
 
   let anyInvalid = false;
   for (const piece of pieces) {
-    const pl = placementMap.get(piece.id);
-    if (
-      !pl ||
-      !validateRectangle(
-        pl.rect_x,
-        pl.rect_y,
-        piece.piece_w,
-        piece.piece_h,
-        order.support_w,
-        order.support_h,
-      )
-    ) {
+    const copies = placementsByPiece.get(piece.id) ?? [];
+    if (copies.length !== piece.qty) {
       anyInvalid = true;
+      continue;
+    }
+    for (const pl of copies) {
+      if (
+        !validateRectangle(
+          pl.rect_x,
+          pl.rect_y,
+          piece.piece_w,
+          piece.piece_h,
+          order.support_w,
+          order.support_h,
+        )
+      ) {
+        anyInvalid = true;
+      }
     }
   }
 

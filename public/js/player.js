@@ -350,14 +350,18 @@ function showPlanPage(order) {
   const piecesInputs = document.getElementById('pieces-inputs');
   piecesInputs.innerHTML = order.pieces.map((p, i) => {
     const c = PIECE_COLORS[i % PIECE_COLORS.length];
-    return `
+    const header = `<div style="font-size:0.72rem;color:${c.stroke};font-weight:600;margin:8px 0 4px;padding-left:4px">
+      ${p.pieceW.toFixed(1)}×${p.pieceH.toFixed(1)} ${order.unit} · ${p.qty} cop${p.qty > 1 ? 'ies' : 'y'} · +${p.gainPerPiece.toFixed(2)}/pc
+    </div>`;
+    const rows = Array.from({ length: p.qty }, (_, copy) => `
       <div class="piece-placement-row">
         <div class="piece-color-dot" style="background:${c.stroke}"></div>
-        <div class="piece-info">${p.pieceW.toFixed(1)}×${p.pieceH.toFixed(1)} ${order.unit} &nbsp;×${p.qty}&nbsp; (+${p.gainPerPiece.toFixed(2)}/pc)</div>
-        <div class="piece-coord">X <input type="number" min="0" step="1" value="0" id="piece-x-${i}" oninput="updateViz()"></div>
-        <div class="piece-coord">Y <input type="number" min="0" step="1" value="0" id="piece-y-${i}" oninput="updateViz()"></div>
-        <div class="piece-valid-indicator pv-ok" id="piece-valid-${i}">✓</div>
-      </div>`;
+        <div class="piece-info" style="font-size:0.7rem">Copy ${copy + 1}</div>
+        <div class="piece-coord">X <input type="number" min="0" step="1" value="0" id="piece-x-${i}-${copy}" oninput="updateViz()"></div>
+        <div class="piece-coord">Y <input type="number" min="0" step="1" value="0" id="piece-y-${i}-${copy}" oninput="updateViz()"></div>
+        <div class="piece-valid-indicator pv-ok" id="piece-valid-${i}-${copy}">✓</div>
+      </div>`).join('');
+    return header + rows;
   }).join('');
 
   buildSvg(order);
@@ -379,10 +383,11 @@ function buildSvg(order) {
 
   const pieceRects = order.pieces.map((p, i) => {
     const c = PIECE_COLORS[i % PIECE_COLORS.length];
-    return `
-      <rect id="viz-piece-${i}" x="0" y="0" width="${p.pieceW}" height="${p.pieceH}"
+    return Array.from({ length: p.qty }, (_, copy) => `
+      <rect id="viz-piece-${i}-${copy}" x="0" y="0" width="${p.pieceW}" height="${p.pieceH}"
         fill="${c.fill}" stroke="${c.stroke}" stroke-width="${W*0.004}" rx="${W*0.004}" opacity="0.9"/>
-      <text id="viz-label-${i}" x="0" y="0" font-size="${W*0.04}" fill="${c.stroke}" font-weight="bold"></text>`;
+      <text id="viz-label-${i}-${copy}" x="0" y="0" font-size="${W*0.04}" fill="${c.stroke}" font-weight="bold"></text>`
+    ).join('');
   }).join('');
 
   svg.innerHTML = `
@@ -401,30 +406,32 @@ function updateViz() {
   let allValid = true;
 
   o.pieces.forEach((p, i) => {
-    const x = parseFloat(document.getElementById(`piece-x-${i}`)?.value) || 0;
-    const y = parseFloat(document.getElementById(`piece-y-${i}`)?.value) || 0;
-    const valid = x >= 0 && y >= 0 && x + p.pieceW <= o.supportW && y + p.pieceH <= o.supportH;
-    if (!valid) allValid = false;
     const c = PIECE_COLORS[i % PIECE_COLORS.length];
+    Array.from({ length: p.qty }, (_, copy) => {
+      const x = parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0;
+      const y = parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0;
+      const valid = x >= 0 && y >= 0 && x + p.pieceW <= o.supportW && y + p.pieceH <= o.supportH;
+      if (!valid) allValid = false;
 
-    const rect = document.getElementById(`viz-piece-${i}`);
-    if (rect) {
-      rect.setAttribute('x', x); rect.setAttribute('y', y);
-      rect.setAttribute('fill', valid ? c.fill : 'rgba(239,68,68,0.3)');
-      rect.setAttribute('stroke', valid ? c.stroke : '#dc2626');
-    }
-    const label = document.getElementById(`viz-label-${i}`);
-    if (label) {
-      label.setAttribute('x', x + o.supportW * 0.02);
-      label.setAttribute('y', y + o.supportW * 0.07);
-      label.setAttribute('fill', valid ? c.stroke : '#dc2626');
-      label.textContent = `${p.pieceW.toFixed(0)}×${p.pieceH.toFixed(0)}`;
-    }
-    const vi = document.getElementById(`piece-valid-${i}`);
-    if (vi) {
-      vi.textContent = valid ? '✓' : '✗';
-      vi.className = `piece-valid-indicator ${valid ? 'pv-ok' : 'pv-err'}`;
-    }
+      const rect = document.getElementById(`viz-piece-${i}-${copy}`);
+      if (rect) {
+        rect.setAttribute('x', x); rect.setAttribute('y', y);
+        rect.setAttribute('fill', valid ? c.fill : 'rgba(239,68,68,0.3)');
+        rect.setAttribute('stroke', valid ? c.stroke : '#dc2626');
+      }
+      const label = document.getElementById(`viz-label-${i}-${copy}`);
+      if (label) {
+        label.setAttribute('x', x + o.supportW * 0.02);
+        label.setAttribute('y', y + o.supportW * 0.07);
+        label.setAttribute('fill', valid ? c.stroke : '#dc2626');
+        label.textContent = `${p.pieceW.toFixed(0)}×${p.pieceH.toFixed(0)}`;
+      }
+      const vi = document.getElementById(`piece-valid-${i}-${copy}`);
+      if (vi) {
+        vi.textContent = valid ? '✓' : '✗';
+        vi.className = `piece-valid-indicator ${valid ? 'pv-ok' : 'pv-err'}`;
+      }
+    });
   });
 
   const st = document.getElementById('viz-status');
@@ -441,11 +448,13 @@ function updateViz() {
 
 async function submitPlan() {
   const o = currentOrderForPlan;
-  const placements = o.pieces.map((p, i) => ({
-    pieceId: p.id,
-    x: parseFloat(document.getElementById(`piece-x-${i}`)?.value) || 0,
-    y: parseFloat(document.getElementById(`piece-y-${i}`)?.value) || 0,
-  }));
+  const placements = o.pieces.flatMap((p, i) =>
+    Array.from({ length: p.qty }, (_, copy) => ({
+      pieceId: p.id,
+      x: parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0,
+      y: parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0,
+    }))
+  );
   const res = await fetch(`/orders/${activeOrder}/cutting-plan`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

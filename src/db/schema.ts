@@ -66,11 +66,12 @@ export function applySchema(db: Database): void {
   // One placement (x, y) per piece type per cutting plan
   db.run(`
     CREATE TABLE IF NOT EXISTS cutting_plan_placements (
-      order_id TEXT NOT NULL,
-      piece_id TEXT NOT NULL,
-      rect_x   REAL NOT NULL,
-      rect_y   REAL NOT NULL,
-      PRIMARY KEY (order_id, piece_id),
+      order_id   TEXT NOT NULL,
+      piece_id   TEXT NOT NULL,
+      copy_index INTEGER NOT NULL DEFAULT 0,
+      rect_x     REAL NOT NULL,
+      rect_y     REAL NOT NULL,
+      PRIMARY KEY (order_id, piece_id, copy_index),
       FOREIGN KEY (order_id) REFERENCES cutting_plans(order_id),
       FOREIGN KEY (piece_id) REFERENCES order_pieces(id)
     )
