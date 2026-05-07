@@ -66,14 +66,23 @@ function insertOrder(
   db.run(
     `INSERT INTO orders (id, category, support_w, support_h, unit, deadline, error_penalty, delay_penalty, created_at)
      VALUES (?, ?, ?, ?, 'mm', ?, ?, ?, ?)`,
-    [orderId, category, supportW, supportH, deadline, errorPenalty, delayPenalty, Date.now()],
+    [
+      orderId,
+      category,
+      supportW,
+      supportH,
+      deadline,
+      Math.round(errorPenalty * 100),
+      Math.round(delayPenalty * 100),
+      Date.now(),
+    ],
   );
 
   const pieceId = crypto.randomUUID();
   db.run(
     `INSERT INTO order_pieces (id, order_id, piece_w, piece_h, qty, gain_per_piece, sort_index)
      VALUES (?, ?, ?, ?, ?, ?, 0)`,
-    [pieceId, orderId, pieceW, pieceH, qty, gainPerPiece],
+    [pieceId, orderId, pieceW, pieceH, qty, Math.round(gainPerPiece * 100)],
   );
 
   return pieceId;

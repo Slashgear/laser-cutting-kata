@@ -317,8 +317,6 @@ export function PlayerView() {
             id="claim-order-info"
             style="background:#f5f5f5;padding:10px;border-radius:6px;font-size:0.78rem;margin-bottom:16px;color:#555"
           ></div>
-          <label>You will submit the plan before</label>
-          <input id="claim-deadline" type="datetime-local" />
           <div style="display:flex;gap:8px;margin-top:4px">
             <button class="btn-primary" onclick="confirmClaim()">Confirm claim</button>
             <button class="btn-secondary" onclick="closeClaim()">Cancel</button>

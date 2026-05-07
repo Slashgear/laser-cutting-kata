@@ -14,7 +14,7 @@ export function applySchema(db: Database): void {
       name             TEXT NOT NULL,
       token            TEXT NOT NULL UNIQUE,
       status           TEXT NOT NULL DEFAULT 'normal',
-      total_earnings   REAL NOT NULL DEFAULT 0,
+      total_earnings   INTEGER NOT NULL DEFAULT 0,
       current_order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
       laser_upgrade    INTEGER NOT NULL DEFAULT 0
     )
@@ -28,8 +28,8 @@ export function applySchema(db: Database): void {
       support_h       REAL NOT NULL,
       unit            TEXT NOT NULL,
       deadline        INTEGER NOT NULL,
-      error_penalty   REAL NOT NULL,
-      delay_penalty   REAL NOT NULL,
+      error_penalty   INTEGER NOT NULL,
+      delay_penalty   INTEGER NOT NULL,
       status          TEXT NOT NULL DEFAULT 'pending',
       claimed_by      TEXT,
       max_response_ts INTEGER,
@@ -47,7 +47,7 @@ export function applySchema(db: Database): void {
       piece_w        REAL NOT NULL,
       piece_h        REAL NOT NULL,
       qty            INTEGER NOT NULL,
-      gain_per_piece REAL NOT NULL,
+      gain_per_piece INTEGER NOT NULL,
       sort_index     INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (order_id) REFERENCES orders(id)
     )
@@ -81,7 +81,7 @@ export function applySchema(db: Database): void {
       id             TEXT PRIMARY KEY,
       franchisee_id  TEXT NOT NULL,
       order_id       TEXT,
-      amount         REAL NOT NULL,
+      amount         INTEGER NOT NULL,
       type           TEXT NOT NULL,
       created_at     INTEGER NOT NULL,
       FOREIGN KEY (franchisee_id) REFERENCES franchisees(id),
@@ -96,9 +96,10 @@ export function applySchema(db: Database): void {
       cron_schedule    TEXT NOT NULL DEFAULT '*/30 * * * * *',
       premium_pct      REAL NOT NULL DEFAULT 20,
       lowcost_pct      REAL NOT NULL DEFAULT 20,
-      order_volume_min INTEGER NOT NULL DEFAULT 1,
-      order_volume_max INTEGER NOT NULL DEFAULT 3,
-      admin_token      TEXT NOT NULL DEFAULT 'admin-secret',
+      order_volume_min  INTEGER NOT NULL DEFAULT 1,
+      order_volume_max  INTEGER NOT NULL DEFAULT 3,
+      claim_timeout_secs INTEGER NOT NULL DEFAULT 300,
+      admin_token       TEXT NOT NULL DEFAULT 'admin-secret',
       scheduler_running INTEGER NOT NULL DEFAULT 0
     )
   `);

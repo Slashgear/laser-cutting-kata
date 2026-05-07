@@ -75,7 +75,7 @@ function pieceSummary(o) {
 function renderList() {
   const list = document.getElementById('order-list');
   const relevant = [...orders.values()]
-    .filter(o => o.status !== 'cancelled')
+    .filter(o => o.status === 'cutting')
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
   if (relevant.length === 0) {
@@ -284,14 +284,14 @@ function startLaser(order) {
   const totalMs = endsAt - Date.now();
   if (totalMs <= 0) { stopLaser(); return; }
 
-  const wrapRect = wrap.getBoundingClientRect();
   const canvas = document.getElementById('canvas');
-  const canvasRect = canvas.getBoundingClientRect();
 
   const padding = 40;
+  const wrapW = wrap.clientWidth;
+  const wrapH = wrap.clientHeight;
   const fitScale = Math.min(
-    (wrapRect.width - padding * 2) / order.supportW,
-    (wrapRect.height - padding * 2) / order.supportH
+    (wrapW - padding * 2) / order.supportW,
+    (wrapH - padding * 2) / order.supportH
   );
   const drawScale = fitScale * scale;
 
@@ -301,6 +301,11 @@ function startLaser(order) {
   const distances = segments.map(s => Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y));
   const totalDist = distances.reduce((a, b) => a + b, 0);
   const cumDist = distances.reduce((acc, d) => [...acc, acc[acc.length - 1] + d], [0]);
+
+  const BEAM_SIZE = 10;
+  beam.style.width = `${BEAM_SIZE}px`;
+  beam.style.height = `${BEAM_SIZE}px`;
+  beam.style.borderRadius = '50%';
 
   function drawBeam(progress) {
     const dist = progress * totalDist;
@@ -316,14 +321,15 @@ function startLaser(order) {
     const bx = seg.from.x + (seg.to.x - seg.from.x) * t;
     const by = seg.from.y + (seg.to.y - seg.from.y) * t;
 
+    const wrapRect = wrap.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
     const canvasOffsetX = canvasRect.left - wrapRect.left;
     const canvasOffsetY = canvasRect.top  - wrapRect.top;
     const screenX = canvasOffsetX + padding + offsetX + bx * drawScale;
     const screenY = canvasOffsetY + padding + offsetY + by * drawScale;
 
-    beam.style.left = `${screenX - 1}px`;
-    beam.style.top  = `${screenY - 20}px`;
-    beam.style.height = '40px';
+    beam.style.left = `${screenX - BEAM_SIZE / 2}px`;
+    beam.style.top  = `${screenY - BEAM_SIZE / 2}px`;
   }
 
   let start = null;

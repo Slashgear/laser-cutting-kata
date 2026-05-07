@@ -23,9 +23,7 @@ import {
 import { upgradeMultiplier } from "../domain/upgrades";
 import { logger } from "../lib/logger";
 
-const claimSchema = z.object({
-  maxResponseTimestamp: z.string().datetime(),
-});
+const claimSchema = z.object({});
 
 const cuttingPlanSchema = z.object({
   placements: z
@@ -108,7 +106,6 @@ export function orderRoutes(db: Database) {
     if (!franchisee) return c.json({ error: "Unauthorized" }, 401);
 
     const orderId = c.req.param("id");
-    const { maxResponseTimestamp } = c.req.valid("json");
 
     const freshFranchisee = db
       .query("SELECT id, status, current_order_id FROM franchisees WHERE id = ?")
@@ -132,7 +129,10 @@ export function orderRoutes(db: Database) {
       return c.json({ error: "Premium orders are only accessible to premium franchisees" }, 403);
     }
 
-    const maxResponseTs = new Date(maxResponseTimestamp).getTime();
+    const { claim_timeout_secs } = db
+      .query("SELECT claim_timeout_secs FROM admin_config WHERE id = 1")
+      .get() as { claim_timeout_secs: number };
+    const maxResponseTs = Date.now() + claim_timeout_secs * 1000;
     db.run(
       `UPDATE orders SET status = 'claimed', claimed_by = ?, max_response_ts = ? WHERE id = ?`,
       [franchisee.id, maxResponseTs, orderId],
@@ -299,8 +299,8 @@ export function orderRoutes(db: Database) {
       .get(franchisee.id) as { total_earnings: number };
 
     return c.json({
-      penaltyApplied: penalty,
-      totalEarnings: updatedFranchisee.total_earnings,
+      penaltyApplied: penalty / 100,
+      totalEarnings: updatedFranchisee.total_earnings / 100,
     });
   });
 
@@ -392,23 +392,23 @@ function completeCutting(db: Database, orderId: string): void {
 
   const result = {
     orderId,
-    gain,
+    gain: gain / 100,
     hadError: anyInvalid,
     wasLate: isLate,
     newStatus: updatedFranchisee.status,
-    totalEarnings: updatedFranchisee.total_earnings,
+    totalEarnings: updatedFranchisee.total_earnings / 100,
     previousFranchisee: neighbours.previous
       ? {
           id: neighbours.previous.id,
           name: neighbours.previous.name,
-          totalEarnings: neighbours.previous.totalEarnings,
+          totalEarnings: neighbours.previous.totalEarnings / 100,
         }
       : null,
     nextFranchisee: neighbours.next
       ? {
           id: neighbours.next.id,
           name: neighbours.next.name,
-          totalEarnings: neighbours.next.totalEarnings,
+          totalEarnings: neighbours.next.totalEarnings / 100,
         }
       : null,
   };
@@ -416,14 +416,14 @@ function completeCutting(db: Database, orderId: string): void {
   logger.info("order.completed", {
     orderId,
     franchiseeId: order.claimed_by,
-    gain,
+    gain: gain / 100,
     hadError: anyInvalid,
     wasLate: isLate,
   });
   emitToFranchisee({ type: "order.completed", payload: result }, order.claimed_by);
   emitToDashboards({
     type: "order.completed",
-    payload: { orderId, franchiseeId: order.claimed_by, gain },
+    payload: { orderId, franchiseeId: order.claimed_by, gain: gain / 100 },
   });
 
   for (const change of changes) {

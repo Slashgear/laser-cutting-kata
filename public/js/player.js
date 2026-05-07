@@ -310,8 +310,6 @@ function openClaim(orderId) {
   const gain = estimatedGain(o);
   document.getElementById('claim-order-info').innerHTML =
     `${o.category.toUpperCase()} — support ${o.supportW}×${o.supportH} ${o.unit} — ${o.pieces.length} piece type(s) — est. gain +${gain.toFixed(1)}`;
-  const d = new Date(Date.now() + 120_000);
-  document.getElementById('claim-deadline').value = d.toISOString().slice(0, 16);
   document.getElementById('claim-error').textContent = '';
   document.getElementById('claim-modal').style.display = 'flex';
 }
@@ -322,12 +320,10 @@ function closeClaim() {
 }
 
 async function confirmClaim() {
-  const ts = document.getElementById('claim-deadline').value;
-  if (!ts) { document.getElementById('claim-error').textContent = 'Set a response deadline.'; return; }
   const res = await fetch(`/orders/${pendingClaimOrderId}/claim`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ maxResponseTimestamp: new Date(ts).toISOString() }),
+    body: JSON.stringify({}),
   });
   const data = await res.json();
   if (!res.ok) { document.getElementById('claim-error').textContent = data.error; return; }

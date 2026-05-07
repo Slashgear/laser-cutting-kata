@@ -37,9 +37,6 @@ function deadline(minutesFromNow: number): string {
   return new Date(Date.now() + minutesFromNow * 60_000).toISOString();
 }
 
-function maxResponse(secondsFromNow: number): string {
-  return new Date(Date.now() + secondsFromNow * 1000).toISOString();
-}
 
 // ── franchisees ───────────────────────────────────────────────────────────────
 
@@ -166,7 +163,7 @@ if (tokens["alpha"] && orderIds[0]) {
   const claimRes = await api(
     "POST",
     `/orders/${orderIds[0]}/claim`,
-    { maxResponseTimestamp: maxResponse(120) },
+    {},
     tokens["alpha"],
   );
   const claimBody = (await claimRes.json()) as { order: { pieces: Array<{ id: string }> } };
@@ -188,7 +185,7 @@ if (tokens["bravo"] && orderIds[1]) {
   await api(
     "POST",
     `/orders/${orderIds[1]}/claim`,
-    { maxResponseTimestamp: maxResponse(120) },
+    {},
     tokens["bravo"],
   );
   console.log("  ✓ bravo claimed the two-piece order (plan pending)");
@@ -199,7 +196,7 @@ if (tokens["charlie"] && orderIds[2]) {
   await api(
     "POST",
     `/orders/${orderIds[2]}/claim`,
-    { maxResponseTimestamp: maxResponse(120) },
+    {},
     tokens["charlie"],
   );
   await api("DELETE", `/orders/${orderIds[2]}/claim`, undefined, tokens["charlie"]);

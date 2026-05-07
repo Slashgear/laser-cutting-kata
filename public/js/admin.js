@@ -170,6 +170,7 @@ async function loadConfig() {
   document.getElementById('c-lowcost').value = cfg.lowcostPct;
   document.getElementById('c-volmin').value = cfg.orderVolumeMin;
   document.getElementById('c-volmax').value = cfg.orderVolumeMax;
+  document.getElementById('c-timeout').value = cfg.claimTimeoutSecs;
   updateSchedStatus(cfg.schedulerRunning);
 }
 
@@ -181,6 +182,7 @@ async function saveConfig() {
     lowcostPct: parseFloat(document.getElementById('c-lowcost').value),
     orderVolumeMin: parseInt(document.getElementById('c-volmin').value, 10),
     orderVolumeMax: parseInt(document.getElementById('c-volmax').value, 10),
+    claimTimeoutSecs: parseInt(document.getElementById('c-timeout').value, 10),
   };
   const res = await fetch('/admin/config', {
     method: 'PUT', headers: authHeaders(), body: JSON.stringify(body),

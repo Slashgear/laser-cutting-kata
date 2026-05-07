@@ -193,12 +193,8 @@ components:
 
     ClaimRequest:
       type: object
-      required: [maxResponseTimestamp]
-      properties:
-        maxResponseTimestamp:
-          type: string
-          format: date-time
-          description: Deadline by which the cutting plan must be submitted. Missing it triggers an auto-cancel with delay penalty.
+      properties: {}
+      description: No fields required. The server computes the plan deadline from `claimTimeoutSecs` in admin config.
 
     ClaimResponse:
       type: object
@@ -379,6 +375,7 @@ components:
         - lowcostPct
         - orderVolumeMin
         - orderVolumeMax
+        - claimTimeoutSecs
       properties:
         laserSpeed:
           type: number
@@ -400,6 +397,10 @@ components:
         orderVolumeMax:
           type: integer
           minimum: 1
+        claimTimeoutSecs:
+          type: integer
+          minimum: 1
+          description: Seconds after claiming before the plan submission deadline expires.
         schedulerRunning:
           type: boolean
           readOnly: true

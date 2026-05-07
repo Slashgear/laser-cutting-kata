@@ -224,6 +224,10 @@ export function AdminView() {
               <label>Orders per tick (max)</label>
               <input id="c-volmax" type="number" min="1" />
             </div>
+            <div class="form-group">
+              <label>Claim timeout (seconds)</label>
+              <input id="c-timeout" type="number" min="1" />
+            </div>
           </div>
           <div class="form-actions">
             <button class="primary" onclick="saveConfig()">Save config</button>

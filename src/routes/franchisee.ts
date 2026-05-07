@@ -111,9 +111,9 @@ export function franchiseeRoutes(db: Database) {
           pieceW: p.piece_w,
           pieceH: p.piece_h,
           qty: p.qty,
-          gainPerPiece: p.gain_per_piece,
+          gainPerPiece: p.gain_per_piece / 100,
         })),
-        net: r.net,
+        net: r.net / 100,
         hadError: r.had_error === 1,
         wasLate:
           r.had_cancel_penalty === 0 &&
@@ -148,7 +148,7 @@ export function franchiseeRoutes(db: Database) {
       id: row.id,
       name: row.name,
       status: row.status,
-      totalEarnings: row.total_earnings,
+      totalEarnings: row.total_earnings / 100,
       currentOrderId: row.current_order_id,
       laserUpgrade: row.laser_upgrade,
       laserMultiplier: upgradeMultiplier(row.laser_upgrade),
@@ -168,22 +168,24 @@ export function franchiseeRoutes(db: Database) {
     const next = nextUpgrade(row.laser_upgrade);
     if (!next) return c.json({ error: "Already at maximum upgrade level" }, 400);
 
-    if (row.total_earnings < next.price) {
+    const earningsDollars = row.total_earnings / 100;
+    if (earningsDollars < next.price) {
       return c.json(
         {
-          error: `Insufficient funds — need $${next.price}, you have $${row.total_earnings.toFixed(2)}`,
+          error: `Insufficient funds — need $${next.price}, you have $${earningsDollars.toFixed(2)}`,
         },
         400,
       );
     }
 
+    const priceCents = next.price * 100;
     db.run(
       "UPDATE franchisees SET laser_upgrade = ?, total_earnings = total_earnings - ? WHERE id = ?",
-      [next.level, next.price, franchisee.id],
+      [next.level, priceCents, franchisee.id],
     );
     db.run(
       "INSERT INTO transactions (id, franchisee_id, order_id, amount, type, created_at) VALUES (?, ?, NULL, ?, 'upgrade', ?)",
-      [crypto.randomUUID(), franchisee.id, -next.price, Date.now()],
+      [crypto.randomUUID(), franchisee.id, -priceCents, Date.now()],
     );
 
     const updated = db
@@ -194,7 +196,7 @@ export function franchiseeRoutes(db: Database) {
       laserUpgrade: updated.laser_upgrade,
       upgradeName: next.name,
       laserMultiplier: upgradeMultiplier(updated.laser_upgrade),
-      totalEarnings: updated.total_earnings,
+      totalEarnings: updated.total_earnings / 100,
       upgrades: UPGRADES,
     });
   });

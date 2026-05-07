@@ -55,8 +55,8 @@ function injectOrder(
       fields.supportH,
       fields.unit,
       fields.deadlineMs,
-      fields.errorPenalty,
-      fields.delayPenalty,
+      Math.round(fields.errorPenalty * 100),
+      Math.round(fields.delayPenalty * 100),
       now,
     ],
   );
@@ -66,7 +66,15 @@ function injectOrder(
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   );
   fields.pieces.forEach((p, i) => {
-    insertPiece.run(crypto.randomUUID(), id, p.pieceW, p.pieceH, p.qty, p.gainPerPiece, i);
+    insertPiece.run(
+      crypto.randomUUID(),
+      id,
+      p.pieceW,
+      p.pieceH,
+      p.qty,
+      Math.round(p.gainPerPiece * 100),
+      i,
+    );
   });
 
   const mapped = fetchOrderById(db, id)!;

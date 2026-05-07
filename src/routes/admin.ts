@@ -19,6 +19,7 @@ const configSchema = z.object({
   lowcostPct: z.number().min(0).max(100),
   orderVolumeMin: z.number().int().min(1),
   orderVolumeMax: z.number().int().min(1),
+  claimTimeoutSecs: z.number().int().min(1),
 });
 
 const pieceSchema = z.object({
@@ -62,7 +63,7 @@ export function adminRoutes(db: Database) {
   app.get("/admin/config", (c) => {
     const row = db
       .query(
-        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, scheduler_running FROM admin_config WHERE id = 1",
+        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, claim_timeout_secs, scheduler_running FROM admin_config WHERE id = 1",
       )
       .get() as {
       laser_speed: number;
@@ -71,6 +72,7 @@ export function adminRoutes(db: Database) {
       lowcost_pct: number;
       order_volume_min: number;
       order_volume_max: number;
+      claim_timeout_secs: number;
       scheduler_running: number;
     };
 
@@ -81,6 +83,7 @@ export function adminRoutes(db: Database) {
       lowcostPct: row.lowcost_pct,
       orderVolumeMin: row.order_volume_min,
       orderVolumeMax: row.order_volume_max,
+      claimTimeoutSecs: row.claim_timeout_secs,
       schedulerRunning: row.scheduler_running === 1,
     });
   });
@@ -94,7 +97,8 @@ export function adminRoutes(db: Database) {
         premium_pct = ?,
         lowcost_pct = ?,
         order_volume_min = ?,
-        order_volume_max = ?
+        order_volume_max = ?,
+        claim_timeout_secs = ?
        WHERE id = 1`,
       [
         body.laserSpeed,
@@ -103,11 +107,12 @@ export function adminRoutes(db: Database) {
         body.lowcostPct,
         body.orderVolumeMin,
         body.orderVolumeMax,
+        body.claimTimeoutSecs,
       ],
     );
     const row = db
       .query(
-        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, scheduler_running FROM admin_config WHERE id = 1",
+        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, claim_timeout_secs, scheduler_running FROM admin_config WHERE id = 1",
       )
       .get() as {
       laser_speed: number;
@@ -116,6 +121,7 @@ export function adminRoutes(db: Database) {
       lowcost_pct: number;
       order_volume_min: number;
       order_volume_max: number;
+      claim_timeout_secs: number;
       scheduler_running: number;
     };
     return c.json({
@@ -125,6 +131,7 @@ export function adminRoutes(db: Database) {
       lowcostPct: row.lowcost_pct,
       orderVolumeMin: row.order_volume_min,
       orderVolumeMax: row.order_volume_max,
+      claimTimeoutSecs: row.claim_timeout_secs,
       schedulerRunning: row.scheduler_running === 1,
     });
   });
@@ -150,13 +157,21 @@ export function adminRoutes(db: Database) {
           order.supportH,
           order.unit,
           new Date(order.deadline).getTime(),
-          order.errorPenalty,
-          order.delayPenalty,
+          Math.round(order.errorPenalty * 100),
+          Math.round(order.delayPenalty * 100),
           now,
         ],
       );
       order.pieces.forEach((p, i) => {
-        insertPiece.run(crypto.randomUUID(), id, p.pieceW, p.pieceH, p.qty, p.gainPerPiece, i);
+        insertPiece.run(
+          crypto.randomUUID(),
+          id,
+          p.pieceW,
+          p.pieceH,
+          p.qty,
+          Math.round(p.gainPerPiece * 100),
+          i,
+        );
       });
 
       const mapped = fetchOrderById(db, id)!;
@@ -213,7 +228,7 @@ export function adminRoutes(db: Database) {
         name: f.name,
         token: f.token,
         status: f.status,
-        totalEarnings: f.total_earnings,
+        totalEarnings: f.total_earnings / 100,
       })),
     );
   });
