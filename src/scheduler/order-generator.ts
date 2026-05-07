@@ -174,14 +174,14 @@ let schedulerHandle: ReturnType<typeof setInterval> | null = null;
 function generateRandom(db: Database, config: ConfigRow): void {
   const count = randomInt(config.order_volume_min, config.order_volume_max);
   for (let i = 0; i < count; i++) {
-    const supportW = randomBetween(100, 500);
-    const supportH = randomBetween(100, 500);
+    const supportW = randomInt(100, 500);
+    const supportH = randomInt(100, 500);
     const pieceCount = randomInt(1, 3);
     const pieces = Array.from({ length: pieceCount }, () => ({
-      pieceW: randomBetween(10, supportW * 0.6),
-      pieceH: randomBetween(10, supportH * 0.6),
+      pieceW: randomInt(10, Math.floor(supportW * 0.6)),
+      pieceH: randomInt(10, Math.floor(supportH * 0.6)),
       qty: randomInt(1, 10),
-      gainPerPiece: randomBetween(5, 50),
+      gainPerPiece: Math.round(randomBetween(5, 50) * 100) / 100,
     }));
     injectOrder(db, {
       category: Math.random() < 0.2 ? "premium" : "normal",
