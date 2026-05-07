@@ -110,8 +110,5 @@ export function applySchema(db: Database): void {
   db.run("CREATE INDEX IF NOT EXISTS idx_order_pieces_order     ON order_pieces(order_id)");
 
   const adminToken = process.env.ADMIN_TOKEN ?? "admin-secret";
-  db.run(
-    `INSERT OR IGNORE INTO admin_config (id, admin_token) VALUES (1, ?)`,
-    [adminToken],
-  );
+  db.run(`INSERT OR IGNORE INTO admin_config (id, admin_token) VALUES (1, ?)`, [adminToken]);
 }
