@@ -166,15 +166,23 @@ if (tokens["alpha"] && orderIds[0]) {
     {},
     tokens["alpha"],
   );
-  const claimBody = (await claimRes.json()) as { order: { pieces: Array<{ id: string }> } };
+  const claimBody = (await claimRes.json()) as {
+    order: { supportW: number; supportH: number; pieces: Array<{ id: string; pieceW: number; pieceH: number; qty: number }> };
+  };
   console.log("  ✓ alpha claimed the easy warm-up");
 
-  // alpha submits a (valid) cutting plan
-  const pieceId = claimBody.order.pieces[0].id;
+  // alpha submits a valid cutting plan — one placement per copy, laid out in a row
+  const placements = claimBody.order.pieces.flatMap((p) =>
+    Array.from({ length: p.qty }, (_, i) => ({
+      pieceId: p.id,
+      x: 10 + i * (p.pieceW + 10),
+      y: 10,
+    })),
+  );
   await api(
     "POST",
     `/orders/${orderIds[0]}/cutting-plan`,
-    { placements: [{ pieceId, x: 10, y: 10 }] },
+    { placements },
     tokens["alpha"],
   );
   console.log("  ✓ alpha submitted cutting plan — laser running");
