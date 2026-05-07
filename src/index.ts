@@ -92,7 +92,7 @@ app.get("/leaderboard/curves", (c) => {
     }
     const cum = (running.get(tx.franchisee_id) ?? 0) + tx.amount;
     running.set(tx.franchisee_id, cum);
-    seriesMap.get(tx.franchisee_id)!.push({ t: tx.created_at, v: cum });
+    seriesMap.get(tx.franchisee_id)!.push({ t: tx.created_at, v: cum / 100 });
   }
 
   const ids = [...seriesMap.keys()].sort();
@@ -118,7 +118,7 @@ app.get("/leaderboard", (c) => {
       id: f.id,
       name: f.name,
       status: f.status,
-      totalEarnings: f.total_earnings,
+      totalEarnings: f.total_earnings / 100,
     })),
   );
 });
