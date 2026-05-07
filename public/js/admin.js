@@ -107,7 +107,28 @@ function trapOrders() {
   ];
 }
 
+function easyBatch() {
+  const supports = [[150, 150], [200, 150], [200, 200], [250, 200]];
+  return Array.from({ length: 10 }, () => {
+    const [supportW, supportH] = supports[randInt(0, supports.length - 1)];
+    return {
+      category: 'normal',
+      supportW, supportH, unit: 'mm',
+      pieces: [{
+        pieceW: +rnd(supportW * 0.25, supportW * 0.45).toFixed(0),
+        pieceH: +rnd(supportH * 0.25, supportH * 0.45).toFixed(0),
+        qty: randInt(1, 2),
+        gainPerPiece: +rnd(1, 3).toFixed(2),
+      }],
+      deadline: deadline(randInt(15, 30)),
+      errorPenalty: +rnd(1, 3).toFixed(2),
+      delayPenalty: +rnd(1, 2).toFixed(2),
+    };
+  });
+}
+
 const PRESETS = {
+  easy10:   () => easyBatch(),
   normal10: () => Array.from({ length: 10 }, () => normalOrder()),
   premium5: () => Array.from({ length: 5 }, () => premiumOrder()),
   bigbatch: () => [

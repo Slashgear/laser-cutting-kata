@@ -121,6 +121,13 @@ export function AdminView() {
         <div class="tab-pane active" id="tab-orders">
           <h2>Quick Presets</h2>
           <div class="preset-grid">
+            <button class="preset-card" onclick="runPreset('easy10')">
+              <div class="pc-label">10 Easy</div>
+              <div class="pc-desc">
+                10 simple orders, 1 piece type, qty 1–2, low penalties, 15–30 min deadlines — ideal
+                for beginners
+              </div>
+            </button>
             <button class="preset-card" onclick="runPreset('normal10')">
               <div class="pc-label">10 Normal</div>
               <div class="pc-desc">10 normal orders, realistic sizes, 5–10 min deadlines</div>
