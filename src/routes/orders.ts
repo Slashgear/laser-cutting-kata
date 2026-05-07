@@ -23,6 +23,24 @@ import {
 import { upgradeMultiplier } from "../domain/upgrades";
 import { logger } from "../lib/logger";
 
+// Sliding-window rate limiter for GET /orders — max 10 requests per 10 seconds per franchisee
+const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_WINDOW_MS = 10_000;
+const rateLimitBuckets = new Map<string, number[]>();
+
+function checkRateLimit(franchiseeId: string): boolean {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  const timestamps = (rateLimitBuckets.get(franchiseeId) ?? []).filter((t) => t > cutoff);
+  if (timestamps.length >= RATE_LIMIT_MAX) {
+    rateLimitBuckets.set(franchiseeId, timestamps);
+    return false;
+  }
+  timestamps.push(now);
+  rateLimitBuckets.set(franchiseeId, timestamps);
+  return true;
+}
+
 const claimSchema = z.object({});
 
 const cuttingPlanSchema = z.object({
@@ -88,6 +106,10 @@ export function orderRoutes(db: Database) {
   app.get("/orders", (c) => {
     const franchisee = c.get("franchisee");
     if (!franchisee) return c.json({ error: "Unauthorized" }, 401);
+
+    if (!checkRateLimit(franchisee.id)) {
+      return c.json({ error: "Too many requests — use the SSE stream instead of polling" }, 429);
+    }
 
     const rows =
       franchisee.status === "premium"
@@ -210,6 +232,24 @@ export function orderRoutes(db: Database) {
           },
           400,
         );
+      }
+    }
+
+    // Reject plans where any placement exceeds the support boundaries
+    for (const piece of pieces) {
+      for (const copy of placementsByPiece.get(piece.id)!) {
+        if (
+          !validateRectangle(
+            copy.x,
+            copy.y,
+            piece.piece_w,
+            piece.piece_h,
+            order.support_w,
+            order.support_h,
+          )
+        ) {
+          return c.json({ error: "Placement exceeds support boundaries" }, 400);
+        }
       }
     }
 

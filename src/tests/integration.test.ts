@@ -315,6 +315,72 @@ describe("Cutting plan — valid submissions", () => {
   });
 });
 
+// ─── Cutting plan — out-of-bounds rejection ──────────────────────────────────
+
+describe("Cutting plan — out-of-bounds rejection", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+  let pieceId: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+    pieceId = insertOrder(db, "o1", "normal"); // 2 copies of 50×50 on 200×200
+  });
+
+  it("rejects negative x", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: -1, y: 0 },
+      { pieceId, x: 60, y: 0 },
+    ]);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toInclude("boundaries");
+  });
+
+  it("rejects negative y", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: -1 },
+      { pieceId, x: 60, y: 0 },
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects overflow on the right edge (x + pieceW > supportW)", async () => {
+    // support=200, pieceW=50 → x=151 makes 151+50=201 > 200
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 151, y: 0 },
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects overflow on the bottom edge (y + pieceH > supportH)", async () => {
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 60, y: 151 },
+    ]);
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts placement exactly touching the right and bottom edges", async () => {
+    // x=150, pieceW=50 → 150+50=200 == supportW ✓
+    const res = await claimAndSubmitPlan(app, token, "o1", [
+      { pieceId, x: 0, y: 0 },
+      { pieceId, x: 150, y: 150 },
+    ]);
+    expect(res.status).toBe(200);
+  });
+});
+
 // ─── Cutting plan — overlap rejection ────────────────────────────────────────
 
 describe("Cutting plan — overlap rejection", () => {
