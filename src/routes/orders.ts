@@ -3,7 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
 import type { AppEnv } from "../index";
-import { validateRectangle } from "../domain/geometry";
+import { validateRectangle, rectanglesOverlap } from "../domain/geometry";
 import { calculateCuttingTime, calculateGain } from "../domain/scoring";
 import { recalculateStatuses, getRankedNeighbours } from "../domain/status";
 import {
@@ -342,6 +342,7 @@ function completeCutting(db: Database, orderId: string): void {
   }
 
   let anyInvalid = false;
+  const allRects: Array<{ x: number; y: number; w: number; h: number }> = [];
   for (const piece of pieces) {
     const copies = placementsByPiece.get(piece.id) ?? [];
     if (copies.length !== piece.qty) {
@@ -357,6 +358,25 @@ function completeCutting(db: Database, orderId: string): void {
           piece.piece_h,
           order.support_w,
           order.support_h,
+        )
+      ) {
+        anyInvalid = true;
+      }
+      allRects.push({ x: pl.rect_x, y: pl.rect_y, w: piece.piece_w, h: piece.piece_h });
+    }
+  }
+  for (let i = 0; i < allRects.length; i++) {
+    for (let j = i + 1; j < allRects.length; j++) {
+      if (
+        rectanglesOverlap(
+          allRects[i].x,
+          allRects[i].y,
+          allRects[i].w,
+          allRects[i].h,
+          allRects[j].x,
+          allRects[j].y,
+          allRects[j].w,
+          allRects[j].h,
         )
       ) {
         anyInvalid = true;

@@ -400,9 +400,36 @@ function buildSvg(order) {
   `;
 }
 
+function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
 function updateViz() {
   const o = currentOrderForPlan;
   if (!o) return;
+
+  // Collect all placed rects for overlap detection
+  const placed = [];
+  o.pieces.forEach((p, i) => {
+    Array.from({ length: p.qty }, (_, copy) => {
+      const x = parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0;
+      const y = parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0;
+      placed.push({ i, copy, x, y, w: p.pieceW, h: p.pieceH });
+    });
+  });
+
+  // Mark which rects overlap with any other
+  const overlapping = new Set();
+  for (let a = 0; a < placed.length; a++) {
+    for (let b = a + 1; b < placed.length; b++) {
+      const ra = placed[a], rb = placed[b];
+      if (rectOverlap(ra.x, ra.y, ra.w, ra.h, rb.x, rb.y, rb.w, rb.h)) {
+        overlapping.add(`${ra.i}-${ra.copy}`);
+        overlapping.add(`${rb.i}-${rb.copy}`);
+      }
+    }
+  }
+
   let allValid = true;
 
   o.pieces.forEach((p, i) => {
@@ -410,7 +437,9 @@ function updateViz() {
     Array.from({ length: p.qty }, (_, copy) => {
       const x = parseFloat(document.getElementById(`piece-x-${i}-${copy}`)?.value) || 0;
       const y = parseFloat(document.getElementById(`piece-y-${i}-${copy}`)?.value) || 0;
-      const valid = x >= 0 && y >= 0 && x + p.pieceW <= o.supportW && y + p.pieceH <= o.supportH;
+      const inBounds = x >= 0 && y >= 0 && x + p.pieceW <= o.supportW && y + p.pieceH <= o.supportH;
+      const hasOverlap = overlapping.has(`${i}-${copy}`);
+      const valid = inBounds && !hasOverlap;
       if (!valid) allValid = false;
 
       const rect = document.getElementById(`viz-piece-${i}-${copy}`);
@@ -436,9 +465,13 @@ function updateViz() {
 
   const st = document.getElementById('viz-status');
   if (st) {
+    const hasOverlaps = overlapping.size > 0;
     if (allValid) {
       st.style.cssText = 'font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0';
       st.textContent = '✓ All pieces fit within support';
+    } else if (hasOverlaps) {
+      st.style.cssText = 'font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca';
+      st.textContent = '✗ Pieces are overlapping — overlapping cuts are forbidden and will incur an error penalty';
     } else {
       st.style.cssText = 'font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca';
       st.textContent = '✗ One or more pieces exceed support bounds — error penalty will apply';

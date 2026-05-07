@@ -420,6 +420,18 @@ describe("Geometry domain", () => {
     expect(validateRectangle(160, 0, 50, 50, 200, 200)).toBe(false);
     expect(validateRectangle(-1, 0, 50, 50, 200, 200)).toBe(false);
   });
+
+  it("detects overlapping rectangles", async () => {
+    const { rectanglesOverlap } = await import("../domain/geometry");
+    // Overlapping
+    expect(rectanglesOverlap(0, 0, 50, 50, 25, 25, 50, 50)).toBe(true);
+    // Touching edges only (not overlapping)
+    expect(rectanglesOverlap(0, 0, 50, 50, 50, 0, 50, 50)).toBe(false);
+    // Completely separate
+    expect(rectanglesOverlap(0, 0, 50, 50, 100, 100, 50, 50)).toBe(false);
+    // One fully inside the other
+    expect(rectanglesOverlap(0, 0, 100, 100, 10, 10, 20, 20)).toBe(true);
+  });
 });
 
 // ─── Scoring domain ───────────────────────────────────────────────────────────
