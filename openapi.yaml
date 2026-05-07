@@ -1,0 +1,663 @@
+openapi: 3.1.0
+info:
+  title: Laser Cutting Kata
+  version: 1.0.0
+  description: >
+    Laser cutting competition backend. Franchisees compete to claim and fulfill
+    cutting orders. Gains and penalties drive a live leaderboard.
+
+servers:
+  - url: http://localhost:3000
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [pending, claimed, cutting, completed, cancelled]
+
+    FranchiseeStatus:
+      type: string
+      enum: [premium, normal, low-cost]
+
+    OrderCategory:
+      type: string
+      enum: [premium, normal]
+
+    TransactionType:
+      type: string
+      enum: [gain, error_penalty, delay_penalty]
+
+    Franchisee:
+      type: object
+      required: [id, name, status, totalEarnings]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/FranchiseeStatus'
+        totalEarnings:
+          type: number
+        currentOrderId:
+          type: string
+          nullable: true
+
+    Order:
+      type: object
+      required:
+        - id
+        - category
+        - supportW
+        - supportH
+        - unit
+        - pieceW
+        - pieceH
+        - quantityRequested
+        - deadline
+        - gainPerPiece
+        - errorPenalty
+        - delayPenalty
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+        category:
+          $ref: '#/components/schemas/OrderCategory'
+        supportW:
+          type: number
+        supportH:
+          type: number
+        unit:
+          type: string
+        pieceW:
+          type: number
+        pieceH:
+          type: number
+        quantityRequested:
+          type: integer
+        deadline:
+          type: string
+          format: date-time
+        gainPerPiece:
+          type: number
+        errorPenalty:
+          type: number
+        delayPenalty:
+          type: number
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        claimedBy:
+          type: string
+          nullable: true
+        claimedQuantity:
+          type: integer
+          nullable: true
+        cuttingEndsAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    RegisterRequest:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+
+    RegisterResponse:
+      type: object
+      required: [token, franchisee]
+      properties:
+        token:
+          type: string
+        franchisee:
+          $ref: '#/components/schemas/Franchisee'
+
+    ClaimRequest:
+      type: object
+      required: [quantity, maxResponseTimestamp]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        maxResponseTimestamp:
+          type: string
+          format: date-time
+          description: Deadline by which the cutting plan must be submitted.
+
+    ClaimResponse:
+      type: object
+      required: [order]
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+
+    CuttingPlanRequest:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+          description: Top-left corner X coordinate on the support.
+        y:
+          type: number
+          description: Top-left corner Y coordinate on the support.
+
+    CuttingPlanResponse:
+      type: object
+      required: [cuttingEndsAt]
+      properties:
+        cuttingEndsAt:
+          type: string
+          format: date-time
+
+    CuttingPlanResult:
+      type: object
+      required: [orderId, franchiseeId, rectangle, submittedAt]
+      properties:
+        orderId:
+          type: string
+        franchiseeId:
+          type: string
+        rectangle:
+          type: object
+          required: [x, y, w, h]
+          properties:
+            x: { type: number }
+            y: { type: number }
+            w: { type: number }
+            h: { type: number }
+        submittedAt:
+          type: string
+          format: date-time
+
+    CancelResponse:
+      type: object
+      required: [penaltyApplied, totalEarnings]
+      properties:
+        penaltyApplied:
+          type: number
+        totalEarnings:
+          type: number
+
+    ValidationResult:
+      type: object
+      required: [orderId, gain, newStatus, totalEarnings]
+      properties:
+        orderId:
+          type: string
+        gain:
+          type: number
+        newStatus:
+          $ref: '#/components/schemas/FranchiseeStatus'
+        totalEarnings:
+          type: number
+        previousFranchisee:
+          nullable: true
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            totalEarnings:
+              type: number
+        nextFranchisee:
+          nullable: true
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            totalEarnings:
+              type: number
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - category
+        - supportW
+        - supportH
+        - unit
+        - pieceW
+        - pieceH
+        - quantityRequested
+        - deadline
+        - gainPerPiece
+        - errorPenalty
+        - delayPenalty
+      properties:
+        category:
+          $ref: '#/components/schemas/OrderCategory'
+        supportW:
+          type: number
+        supportH:
+          type: number
+        unit:
+          type: string
+        pieceW:
+          type: number
+        pieceH:
+          type: number
+        quantityRequested:
+          type: integer
+          minimum: 1
+        deadline:
+          type: string
+          format: date-time
+        gainPerPiece:
+          type: number
+        errorPenalty:
+          type: number
+        delayPenalty:
+          type: number
+
+    AdminConfig:
+      type: object
+      required:
+        - laserSpeed
+        - cronSchedule
+        - premiumPct
+        - lowcostPct
+        - orderVolumeMin
+        - orderVolumeMax
+      properties:
+        laserSpeed:
+          type: number
+          description: Units per second.
+        cronSchedule:
+          type: string
+          description: Cron expression for order generation (e.g. "*/30 * * * * *").
+        premiumPct:
+          type: number
+          minimum: 0
+          maximum: 100
+        lowcostPct:
+          type: number
+          minimum: 0
+          maximum: 100
+        orderVolumeMin:
+          type: integer
+          minimum: 1
+        orderVolumeMax:
+          type: integer
+          minimum: 1
+        schedulerRunning:
+          type: boolean
+          readOnly: true
+
+    SchedulerStatus:
+      type: object
+      required: [running]
+      properties:
+        running:
+          type: boolean
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+paths:
+  /franchisees:
+    post:
+      summary: Register a new franchisee
+      operationId: registerFranchisee
+      tags: [franchisee]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Franchisee registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '409':
+          description: Franchisee ID already taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me:
+    get:
+      summary: Get current franchisee profile
+      operationId: getMe
+      tags: [franchisee]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current franchisee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Franchisee'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orders:
+    get:
+      summary: List available orders for the authenticated franchisee
+      operationId: listOrders
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of claimable orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orders/{id}/claim:
+    post:
+      summary: Claim an order
+      operationId: claimOrder
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimRequest'
+      responses:
+        '200':
+          description: Order claimed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '400':
+          description: Franchisee already has an active order, or order not claimable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Order category not accessible at current status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Cancel a claimed order (delay penalty applies)
+      operationId: cancelClaim
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Claim cancelled, penalty applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelResponse'
+        '400':
+          description: Order not owned by this franchisee or not cancellable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orders/{id}/cutting-plan:
+    get:
+      summary: Retrieve the cutting plan for an order (traceability)
+      operationId: getCuttingPlan
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuttingPlanResult'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Submit a cutting plan for a claimed order
+      operationId: submitCuttingPlan
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CuttingPlanRequest'
+      responses:
+        '200':
+          description: Cutting plan accepted, laser started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuttingPlanResponse'
+        '400':
+          description: Order not in claimed state or wrong owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /stream/orders:
+    get:
+      summary: >
+        SSE stream for franchisees — sends a `snapshot` event with current pending orders
+        on connect, then `order.new` and `status.changed` events in real time.
+      operationId: streamOrders
+      tags: [sse]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Server-Sent Events stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /stream/dashboard:
+    get:
+      summary: >
+        SSE stream for the accounting dashboard — sends a `snapshot` event with all active
+        orders on connect, then all lifecycle events in real time.
+      operationId: streamDashboard
+      tags: [sse]
+      responses:
+        '200':
+          description: Server-Sent Events stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /admin/config:
+    get:
+      summary: Get game configuration
+      operationId: getAdminConfig
+      tags: [admin]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConfig'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Update game configuration
+      operationId: updateAdminConfig
+      tags: [admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminConfig'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConfig'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/orders:
+    post:
+      summary: Manually inject one or more orders into the backlog
+      operationId: createAdminOrders
+      tags: [admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CreateOrderRequest'
+              minItems: 1
+      responses:
+        '201':
+          description: Orders created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/scheduler/start:
+    post:
+      summary: Start the automatic order scheduler
+      operationId: startScheduler
+      tags: [admin]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulerStatus'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/scheduler/stop:
+    post:
+      summary: Stop the automatic order scheduler
+      operationId: stopScheduler
+      tags: [admin]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulerStatus'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'

@@ -1,0 +1,30 @@
+{
+  "name": "lazer-cutting-kata",
+  "module": "index.ts",
+  "type": "module",
+  "devDependencies": {
+    "@hono/swagger-ui": "^0.6.1",
+    "@types/bun": "latest",
+    "openapi-typescript": "^7.13.0",
+    "oxfmt": "^0.48.0",
+    "oxlint": "^1.63.0"
+  },
+  "scripts": {
+    "dev": "bun --hot run index.ts",
+    "build": "bun build index.ts --outdir dist",
+    "test": "bun test",
+    "generate": "bunx openapi-typescript openapi.yaml -o src/generated/api.d.ts",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint --fix src",
+    "fmt": "oxfmt src",
+    "fmt:check": "oxfmt --check src"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.7.6",
+    "hono": "^4.12.18",
+    "zod": "^4.4.3"
+  }
+}

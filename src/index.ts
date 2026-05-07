@@ -1,0 +1,122 @@
+import { Hono } from "hono";
+import { swaggerUI } from "@hono/swagger-ui";
+import { serveStatic } from "hono/bun";
+import { getDb } from "./db/client";
+import { franchiseeRoutes } from "./routes/franchisee";
+import { orderRoutes } from "./routes/orders";
+import { sseRoutes } from "./routes/sse";
+import { adminRoutes } from "./routes/admin";
+import { DashboardView } from "./views/Dashboard";
+import { PlayerView } from "./views/Player";
+import { VisualizerView } from "./views/Visualizer";
+import { AdminView } from "./views/Admin";
+
+export type AppEnv = {
+  Variables: {
+    franchisee: { id: string; status: string } | null;
+  };
+};
+
+const db = getDb();
+
+const app = new Hono<AppEnv>();
+
+// Bearer token auth middleware (sets franchisee context, does not reject)
+app.use("*", async (c, next) => {
+  const authHeader = c.req.header("Authorization") ?? "";
+  const token = authHeader.replace("Bearer ", "").trim();
+
+  if (token) {
+    const row = db.query("SELECT id, status FROM franchisees WHERE token = ?").get(token) as {
+      id: string;
+      status: string;
+    } | null;
+    c.set("franchisee", row);
+  } else {
+    c.set("franchisee", null);
+  }
+
+  await next();
+});
+
+// Swagger UI
+app.get("/docs", swaggerUI({ url: "/openapi.yaml" }));
+app.get("/openapi.yaml", serveStatic({ path: "./openapi.yaml" }));
+
+// Static JS assets
+app.get("/js/*", serveStatic({ root: "./public" }));
+
+// Web UIs (JSX views with shared navigation)
+app.get("/", (c) => c.redirect("/dashboard"));
+app.get("/dashboard", (c) => c.html(DashboardView()));
+app.get("/player", (c) => c.html(PlayerView()));
+app.get("/visualizer", (c) => c.html(VisualizerView()));
+app.get("/admin", (c) => c.html(AdminView()));
+
+// Anonymised earnings curves — self series identified by optional token
+app.get("/leaderboard/curves", (c) => {
+  let selfId: string | null = null;
+  const tok =
+    (c.req.header("Authorization") ?? "").replace("Bearer ", "").trim() ||
+    (c.req.query("token") ?? "");
+  if (tok) {
+    const row = db
+      .query("SELECT id FROM franchisees WHERE token = ?")
+      .get(tok) as { id: string } | null;
+    if (row) selfId = row.id;
+  }
+
+  const txs = db
+    .query(
+      "SELECT franchisee_id, amount, created_at FROM transactions ORDER BY created_at ASC",
+    )
+    .all() as Array<{ franchisee_id: string; amount: number; created_at: number }>;
+
+  const seriesMap = new Map<string, Array<{ t: number; v: number }>>();
+  const running = new Map<string, number>();
+
+  for (const tx of txs) {
+    if (!seriesMap.has(tx.franchisee_id)) {
+      seriesMap.set(tx.franchisee_id, []);
+      running.set(tx.franchisee_id, 0);
+    }
+    const cum = (running.get(tx.franchisee_id) ?? 0) + tx.amount;
+    running.set(tx.franchisee_id, cum);
+    seriesMap.get(tx.franchisee_id)!.push({ t: tx.created_at, v: cum });
+  }
+
+  const ids = [...seriesMap.keys()].sort();
+  return c.json({
+    selfIndex: selfId ? ids.indexOf(selfId) : -1,
+    gameStart: txs.length > 0 ? txs[0].created_at : null,
+    series: ids.map((id) => seriesMap.get(id)!),
+  });
+});
+
+// Public leaderboard endpoint (for the dashboard UI)
+app.get("/leaderboard", (c) => {
+  const rows = db
+    .query("SELECT id, name, status, total_earnings FROM franchisees ORDER BY total_earnings DESC")
+    .all() as Array<{
+    id: string;
+    name: string;
+    status: string;
+    total_earnings: number;
+  }>;
+  return c.json(
+    rows.map((f) => ({
+      id: f.id,
+      name: f.name,
+      status: f.status,
+      totalEarnings: f.total_earnings,
+    })),
+  );
+});
+
+// Routes
+app.route("/", franchiseeRoutes(db));
+app.route("/", orderRoutes(db));
+app.route("/", sseRoutes(db));
+app.route("/", adminRoutes(db));
+
+export default app;

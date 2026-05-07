@@ -1,0 +1,44 @@
+[
+  {
+    "at": 0,
+    "category": "normal",
+    "supportW": 300,
+    "supportH": 200,
+    "unit": "mm",
+    "pieceW": 80,
+    "pieceH": 60,
+    "quantityRequested": 5,
+    "deadlineSecs": 120,
+    "gainPerPiece": 20,
+    "errorPenalty": 15,
+    "delayPenalty": 10
+  },
+  {
+    "at": 30,
+    "category": "normal",
+    "supportW": 500,
+    "supportH": 400,
+    "unit": "mm",
+    "pieceW": 100,
+    "pieceH": 150,
+    "quantityRequested": 3,
+    "deadlineSecs": 90,
+    "gainPerPiece": 35,
+    "errorPenalty": 25,
+    "delayPenalty": 20
+  },
+  {
+    "at": 60,
+    "category": "premium",
+    "supportW": 250,
+    "supportH": 250,
+    "unit": "mm",
+    "pieceW": 60,
+    "pieceH": 60,
+    "quantityRequested": 10,
+    "deadlineSecs": 60,
+    "gainPerPiece": 50,
+    "errorPenalty": 40,
+    "delayPenalty": 30
+  }
+]

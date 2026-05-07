@@ -1,0 +1,222 @@
+import { Hono } from "hono";
+import { zValidator } from "@hono/zod-validator";
+import { z } from "zod";
+import type { Database } from "bun:sqlite";
+import type { AppEnv } from "../index";
+import { emitToDashboards, emitToEligibleFranchisees } from "../sse/broker";
+import {
+  startScheduler,
+  stopScheduler,
+  getScenarioStatus,
+  isScenarioMode,
+} from "../scheduler/order-generator";
+import { fetchOrderById, mapManyOrders, type OrderRow } from "../db/mappers";
+
+const configSchema = z.object({
+  laserSpeed: z.number().positive(),
+  cronSchedule: z.string().min(1),
+  premiumPct: z.number().min(0).max(100),
+  lowcostPct: z.number().min(0).max(100),
+  orderVolumeMin: z.number().int().min(1),
+  orderVolumeMax: z.number().int().min(1),
+});
+
+const pieceSchema = z.object({
+  pieceW: z.number().positive(),
+  pieceH: z.number().positive(),
+  qty: z.number().int().min(1),
+  gainPerPiece: z.number(),
+});
+
+const createOrdersSchema = z
+  .array(
+    z.object({
+      category: z.enum(["premium", "normal"]),
+      supportW: z.number().positive(),
+      supportH: z.number().positive(),
+      unit: z.string().min(1),
+      pieces: z.array(pieceSchema).min(1),
+      deadline: z.string().datetime(),
+      errorPenalty: z.number(),
+      delayPenalty: z.number(),
+    }),
+  )
+  .min(1);
+
+export function adminRoutes(db: Database) {
+  const app = new Hono<AppEnv>();
+
+  // Admin token guard (only applies to /admin/* paths)
+  app.use("/admin/*", async (c, next) => {
+    const authHeader = c.req.header("Authorization") ?? "";
+    const token = authHeader.replace("Bearer ", "");
+    const config = db.query("SELECT admin_token FROM admin_config WHERE id = 1").get() as {
+      admin_token: string;
+    } | null;
+    if (!config || token !== config.admin_token) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    await next();
+  });
+
+  app.get("/admin/config", (c) => {
+    const row = db
+      .query(
+        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, scheduler_running FROM admin_config WHERE id = 1",
+      )
+      .get() as {
+      laser_speed: number;
+      cron_schedule: string;
+      premium_pct: number;
+      lowcost_pct: number;
+      order_volume_min: number;
+      order_volume_max: number;
+      scheduler_running: number;
+    };
+
+    return c.json({
+      laserSpeed: row.laser_speed,
+      cronSchedule: row.cron_schedule,
+      premiumPct: row.premium_pct,
+      lowcostPct: row.lowcost_pct,
+      orderVolumeMin: row.order_volume_min,
+      orderVolumeMax: row.order_volume_max,
+      schedulerRunning: row.scheduler_running === 1,
+    });
+  });
+
+  app.put("/admin/config", zValidator("json", configSchema), (c) => {
+    const body = c.req.valid("json");
+    db.run(
+      `UPDATE admin_config SET
+        laser_speed = ?,
+        cron_schedule = ?,
+        premium_pct = ?,
+        lowcost_pct = ?,
+        order_volume_min = ?,
+        order_volume_max = ?
+       WHERE id = 1`,
+      [
+        body.laserSpeed,
+        body.cronSchedule,
+        body.premiumPct,
+        body.lowcostPct,
+        body.orderVolumeMin,
+        body.orderVolumeMax,
+      ],
+    );
+    const row = db
+      .query(
+        "SELECT laser_speed, cron_schedule, premium_pct, lowcost_pct, order_volume_min, order_volume_max, scheduler_running FROM admin_config WHERE id = 1",
+      )
+      .get() as {
+      laser_speed: number;
+      cron_schedule: string;
+      premium_pct: number;
+      lowcost_pct: number;
+      order_volume_min: number;
+      order_volume_max: number;
+      scheduler_running: number;
+    };
+    return c.json({
+      laserSpeed: row.laser_speed,
+      cronSchedule: row.cron_schedule,
+      premiumPct: row.premium_pct,
+      lowcostPct: row.lowcost_pct,
+      orderVolumeMin: row.order_volume_min,
+      orderVolumeMax: row.order_volume_max,
+      schedulerRunning: row.scheduler_running === 1,
+    });
+  });
+
+  app.post("/admin/orders", zValidator("json", createOrdersSchema), (c) => {
+    const orders = c.req.valid("json");
+    const now = Date.now();
+    const insertPiece = db.prepare(
+      `INSERT INTO order_pieces (id, order_id, piece_w, piece_h, qty, gain_per_piece, sort_index)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    );
+
+    const created = orders.map((order) => {
+      const id = crypto.randomUUID();
+      db.run(
+        `INSERT INTO orders
+          (id, category, support_w, support_h, unit, deadline, error_penalty, delay_penalty, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          order.category,
+          order.supportW,
+          order.supportH,
+          order.unit,
+          new Date(order.deadline).getTime(),
+          order.errorPenalty,
+          order.delayPenalty,
+          now,
+        ],
+      );
+      order.pieces.forEach((p, i) => {
+        insertPiece.run(crypto.randomUUID(), id, p.pieceW, p.pieceH, p.qty, p.gainPerPiece, i);
+      });
+
+      const mapped = fetchOrderById(db, id)!;
+
+      const eligibleIds = new Set(
+        (order.category === "premium"
+          ? (db.query("SELECT id FROM franchisees WHERE status = 'premium'").all() as Array<{
+              id: string;
+            }>)
+          : (db.query("SELECT id FROM franchisees").all() as Array<{ id: string }>)
+        ).map((f) => f.id),
+      );
+      emitToEligibleFranchisees({ type: "order.new", payload: mapped }, eligibleIds);
+      emitToDashboards({ type: "order.new", payload: mapped });
+
+      return mapped;
+    });
+
+    return c.json(created, 201);
+  });
+
+  app.post("/admin/scheduler/start", (c) => {
+    startScheduler(db);
+    db.run("UPDATE admin_config SET scheduler_running = 1 WHERE id = 1");
+    const scenarioMode = isScenarioMode();
+    return c.json({ running: true, mode: scenarioMode ? "scenario" : "random" });
+  });
+
+  app.post("/admin/scheduler/stop", (c) => {
+    stopScheduler();
+    db.run("UPDATE admin_config SET scheduler_running = 0 WHERE id = 1");
+    return c.json({ running: false });
+  });
+
+  app.get("/admin/scenario", (c) => {
+    return c.json(getScenarioStatus());
+  });
+
+  app.get("/admin/franchisees", (c) => {
+    const rows = db
+      .query(
+        "SELECT id, name, token, status, total_earnings FROM franchisees ORDER BY total_earnings DESC",
+      )
+      .all() as Array<{
+      id: string;
+      name: string;
+      token: string;
+      status: string;
+      total_earnings: number;
+    }>;
+    return c.json(
+      rows.map((f) => ({
+        id: f.id,
+        name: f.name,
+        token: f.token,
+        status: f.status,
+        totalEarnings: f.total_earnings,
+      })),
+    );
+  });
+
+  return app;
+}
