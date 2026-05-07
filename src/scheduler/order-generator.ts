@@ -51,8 +51,8 @@ function injectOrder(
     [
       id,
       fields.category,
-      fields.supportW,
-      fields.supportH,
+      Math.round(fields.supportW),
+      Math.round(fields.supportH),
       fields.unit,
       fields.deadlineMs,
       Math.round(fields.errorPenalty * 100),

@@ -153,8 +153,8 @@ export function adminRoutes(db: Database) {
         [
           id,
           order.category,
-          order.supportW,
-          order.supportH,
+          Math.round(order.supportW),
+          Math.round(order.supportH),
           order.unit,
           new Date(order.deadline).getTime(),
           Math.round(order.errorPenalty * 100),
