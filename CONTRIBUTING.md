@@ -12,6 +12,19 @@ bun run generate   # generate TypeScript types from openapi.yaml
 bun run dev        # starts the server with hot reload on :3000
 ```
 
+## Docker build
+
+```bash
+docker build -t lazer-cutting-kata .
+docker run -p 3000:3000 -v lazer-data:/data lazer-cutting-kata
+```
+
+The `Dockerfile` uses a two-stage build:
+1. **Builder** (`oven/bun:1`) — installs dependencies and compiles `index.ts` to a standalone binary via `bun build --compile`.
+2. **Runtime** (`debian:bookworm-slim`) — copies the binary, `public/`, and `openapi.yaml`. No Bun runtime is required at run time.
+
+The database lives at `DB_PATH` (default `/data/laser.db`). Mount `/data` as a volume to persist it.
+
 ## Project structure
 
 ```

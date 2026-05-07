@@ -18,6 +18,8 @@ A central server publishes cutting orders into a backlog. Franchisees browse ava
 
 ## Running the project
 
+### Local (dev)
+
 ```bash
 bun install
 bun run generate   # generate types from openapi.yaml
@@ -25,6 +27,22 @@ bun run dev        # dev server with hot reload on :3000
 ```
 
 The server starts on port `3000` by default. Set `PORT` to override.
+
+### Docker
+
+```bash
+docker build -t lazer-cutting-kata .
+docker run -p 3000:3000 -v lazer-data:/data lazer-cutting-kata
+```
+
+The image uses a two-stage build: Bun compiles `index.ts` into a standalone binary (no Bun runtime needed at run time), then copies it alongside the static assets into a `debian:bookworm-slim` base.
+
+The SQLite database is stored at `/data/laser.db` inside the container. Mount a named volume (or a host path) on `/data` to persist it across restarts.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | HTTP port |
+| `DB_PATH` | `/data/laser.db` | SQLite database path |
 
 ---
 
