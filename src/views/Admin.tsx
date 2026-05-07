@@ -110,7 +110,6 @@ export function AdminView() {
     requireAdminAuth: true,
     children: html`
       <div class="admin-wrap">
-
         <!-- Tabs -->
         <div class="tabs">
           <button class="tab-btn active" onclick="switchTab('orders')">Orders</button>
@@ -136,7 +135,9 @@ export function AdminView() {
             </button>
             <button class="preset-card trap" onclick="runPreset('traps')">
               <div class="pc-label">⚠ Trap Orders ×5</div>
-              <div class="pc-desc">Oversized pieces, negative gain, impossible deadlines, lethal penalties</div>
+              <div class="pc-desc">
+                Oversized pieces, negative gain, impossible deadlines, lethal penalties
+              </div>
             </button>
           </div>
 
@@ -251,11 +252,12 @@ export function AdminView() {
               </tr>
             </thead>
             <tbody id="f-tbody">
-              <tr><td colspan="5" style="color:#333;padding:20px;text-align:center">Loading…</td></tr>
+              <tr>
+                <td colspan="5" style="color:#333;padding:20px;text-align:center">Loading…</td>
+              </tr>
             </tbody>
           </table>
         </div>
-
       </div>
 
       <div class="toast" id="toast"></div>

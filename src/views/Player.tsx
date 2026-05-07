@@ -200,7 +200,9 @@ export function PlayerView() {
         <span id="profile-tier" class="tier-badge"></span>
         <span id="profile-upgrade" style="font-size:0.72rem;color:#888"></span>
         <span id="profile-earnings"></span>
-        <button class="btn-secondary btn-small" style="margin-left:auto" onclick="logout()">Log out</button>
+        <button class="btn-secondary btn-small" style="margin-left:auto" onclick="logout()">
+          Log out
+        </button>
       </div>
 
       <!-- Token strip (always visible when logged in) -->
@@ -212,10 +214,18 @@ export function PlayerView() {
 
       <!-- Tab bar -->
       <div id="player-tabs" style="display:none">
-        <button class="player-tab active" data-tab="orders"      onclick="switchTab('orders')">Orders</button>
-        <button class="player-tab"        data-tab="upgrades"    onclick="switchTab('upgrades')">&#9651; Upgrades</button>
-        <button class="player-tab"        data-tab="leaderboard" onclick="switchTab('leaderboard')">Leaderboard</button>
-        <button class="player-tab"        data-tab="history"     onclick="switchTab('history')">My History</button>
+        <button class="player-tab active" data-tab="orders" onclick="switchTab('orders')">
+          Orders
+        </button>
+        <button class="player-tab" data-tab="upgrades" onclick="switchTab('upgrades')">
+          &#9651; Upgrades
+        </button>
+        <button class="player-tab" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+          Leaderboard
+        </button>
+        <button class="player-tab" data-tab="history" onclick="switchTab('history')">
+          My History
+        </button>
       </div>
 
       <!-- ── LOGIN ─────────────────────────────────────────── -->
@@ -224,20 +234,24 @@ export function PlayerView() {
           <div class="card">
             <h2>Join the game</h2>
             <div style="display:flex;gap:8px;margin-bottom:20px">
-              <button class="btn-primary btn-small"   onclick="showAuthTab('register')">Register</button>
-              <button class="btn-secondary btn-small" onclick="showAuthTab('login')">I have a token</button>
+              <button class="btn-primary btn-small" onclick="showAuthTab('register')">
+                Register
+              </button>
+              <button class="btn-secondary btn-small" onclick="showAuthTab('login')">
+                I have a token
+              </button>
             </div>
             <div id="tab-register">
               <label>Franchisee ID</label>
-              <input id="reg-id"   type="text" placeholder="e.g. team-alpha">
+              <input id="reg-id" type="text" placeholder="e.g. team-alpha" />
               <label>Name</label>
-              <input id="reg-name" type="text" placeholder="e.g. Alpha Cutters">
+              <input id="reg-name" type="text" placeholder="e.g. Alpha Cutters" />
               <button class="btn-primary" onclick="register()">Register</button>
               <div id="reg-error" class="error-msg"></div>
             </div>
             <div id="tab-login" style="display:none">
               <label>Bearer token</label>
-              <input id="login-token" type="text" placeholder="paste your token here">
+              <input id="login-token" type="text" placeholder="paste your token here" />
               <button class="btn-primary" onclick="loginWithToken()">Connect</button>
               <div id="login-error" class="error-msg"></div>
             </div>
@@ -254,16 +268,22 @@ export function PlayerView() {
           </p>
           <div class="token-box">
             <code id="token-value"></code>
-            <button id="copy-token-btn" class="btn-secondary btn-small" onclick="copyToken()">Copy</button>
+            <button id="copy-token-btn" class="btn-secondary btn-small" onclick="copyToken()">
+              Copy
+            </button>
           </div>
-          <button class="btn-primary" style="width:100%" onclick="dismissTokenReveal()">I've saved it — enter the game</button>
+          <button class="btn-primary" style="width:100%" onclick="dismissTokenReveal()">
+            I've saved it — enter the game
+          </button>
         </div>
       </div>
 
       <!-- ── ORDERS ─────────────────────────────────────────── -->
       <div id="page-orders" class="page">
         <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"
+          >
             <h2 style="margin:0">Available Orders <span class="live-dot"></span></h2>
             <span id="orders-count" style="font-size:0.78rem;color:#888"></span>
           </div>
@@ -271,8 +291,14 @@ export function PlayerView() {
           <table id="orders-table" style="display:none">
             <thead>
               <tr>
-                <th>Category</th><th>Support</th><th>Pieces</th>
-                <th>Deadline</th><th>Est. gain</th><th>Error pen.</th><th>Delay pen.</th><th></th>
+                <th>Category</th>
+                <th>Support</th>
+                <th>Pieces</th>
+                <th>Deadline</th>
+                <th>Est. gain</th>
+                <th>Error pen.</th>
+                <th>Delay pen.</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="orders-list"></tbody>
@@ -281,14 +307,20 @@ export function PlayerView() {
       </div>
 
       <!-- ── CLAIM MODAL ────────────────────────────────────── -->
-      <div id="claim-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center">
+      <div
+        id="claim-modal"
+        style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center"
+      >
         <div class="card" style="width:420px">
           <h3>Claim order</h3>
-          <div id="claim-order-info" style="background:#f5f5f5;padding:10px;border-radius:6px;font-size:0.78rem;margin-bottom:16px;color:#555"></div>
+          <div
+            id="claim-order-info"
+            style="background:#f5f5f5;padding:10px;border-radius:6px;font-size:0.78rem;margin-bottom:16px;color:#555"
+          ></div>
           <label>You will submit the plan before</label>
-          <input id="claim-deadline" type="datetime-local">
+          <input id="claim-deadline" type="datetime-local" />
           <div style="display:flex;gap:8px;margin-top:4px">
-            <button class="btn-primary"   onclick="confirmClaim()">Confirm claim</button>
+            <button class="btn-primary" onclick="confirmClaim()">Confirm claim</button>
             <button class="btn-secondary" onclick="closeClaim()">Cancel</button>
           </div>
           <div id="claim-error" class="error-msg"></div>
@@ -315,12 +347,19 @@ export function PlayerView() {
             Each curve is one player. Yours is in red. Scores and names are hidden.
           </p>
           <svg id="chart-svg" viewBox="0 0 800 280" preserveAspectRatio="xMidYMid meet">
-            <text x="400" y="140" text-anchor="middle" fill="#aaa" font-size="14" font-family="system-ui">
+            <text
+              x="400"
+              y="140"
+              text-anchor="middle"
+              fill="#aaa"
+              font-size="14"
+              font-family="system-ui"
+            >
               Loading…
             </text>
           </svg>
           <div class="chart-legend">
-            <span><span class="leg-self"></span>  Your earnings</span>
+            <span><span class="leg-self"></span> Your earnings</span>
             <span><span class="leg-other"></span> Other players</span>
           </div>
         </div>
@@ -330,14 +369,21 @@ export function PlayerView() {
       <div id="page-history" class="page">
         <div class="card">
           <h2>My cutting history</h2>
-          <div id="history-empty" style="text-align:center;padding:32px;color:#aaa;font-size:0.85rem">
+          <div
+            id="history-empty"
+            style="text-align:center;padding:32px;color:#aaa;font-size:0.85rem"
+          >
             No cuts yet.
           </div>
           <table id="history-table" style="display:none">
             <thead>
               <tr>
-                <th>Date</th><th>Pieces</th><th>Support</th>
-                <th>Validity</th><th>Timing</th><th>Net</th>
+                <th>Date</th>
+                <th>Pieces</th>
+                <th>Support</th>
+                <th>Validity</th>
+                <th>Timing</th>
+                <th>Net</th>
               </tr>
             </thead>
             <tbody id="history-body"></tbody>
@@ -355,11 +401,16 @@ export function PlayerView() {
             <svg id="viz-svg" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
           <div id="pieces-inputs"></div>
-          <div id="viz-status" style="font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0">
+          <div
+            id="viz-status"
+            style="font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0"
+          >
             ✓ All pieces fit within support
           </div>
           <div style="display:flex;gap:8px">
-            <button id="btn-submit-plan" class="btn-primary" onclick="submitPlan()">Start cutting</button>
+            <button id="btn-submit-plan" class="btn-primary" onclick="submitPlan()">
+              Start cutting
+            </button>
             <button class="btn-danger btn-small" onclick="cancelClaim()">Cancel claim</button>
           </div>
           <div id="plan-error" class="error-msg"></div>
@@ -371,7 +422,9 @@ export function PlayerView() {
         <div class="card" style="text-align:center">
           <h2>&#9650; Cutting in progress</h2>
           <div id="countdown-display">--:--</div>
-          <p style="color:#888;font-size:0.8rem">The laser is running. No commands accepted until it completes.</p>
+          <p style="color:#888;font-size:0.8rem">
+            The laser is running. No commands accepted until it completes.
+          </p>
         </div>
       </div>
 

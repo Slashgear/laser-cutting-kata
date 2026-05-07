@@ -60,16 +60,14 @@ app.get("/leaderboard/curves", (c) => {
     (c.req.header("Authorization") ?? "").replace("Bearer ", "").trim() ||
     (c.req.query("token") ?? "");
   if (tok) {
-    const row = db
-      .query("SELECT id FROM franchisees WHERE token = ?")
-      .get(tok) as { id: string } | null;
+    const row = db.query("SELECT id FROM franchisees WHERE token = ?").get(tok) as {
+      id: string;
+    } | null;
     if (row) selfId = row.id;
   }
 
   const txs = db
-    .query(
-      "SELECT franchisee_id, amount, created_at FROM transactions ORDER BY created_at ASC",
-    )
+    .query("SELECT franchisee_id, amount, created_at FROM transactions ORDER BY created_at ASC")
     .all() as Array<{ franchisee_id: string; amount: number; created_at: number }>;
 
   const seriesMap = new Map<string, Array<{ t: number; v: number }>>();

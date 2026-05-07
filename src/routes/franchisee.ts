@@ -170,7 +170,9 @@ export function franchiseeRoutes(db: Database) {
 
     if (row.total_earnings < next.price) {
       return c.json(
-        { error: `Insufficient funds — need $${next.price}, you have $${row.total_earnings.toFixed(2)}` },
+        {
+          error: `Insufficient funds — need $${next.price}, you have $${row.total_earnings.toFixed(2)}`,
+        },
         400,
       );
     }

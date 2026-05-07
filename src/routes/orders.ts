@@ -146,10 +146,7 @@ export function orderRoutes(db: Database) {
       if (!stillClaimed) return;
 
       const penalty = order.delay_penalty;
-      db.run(
-        "UPDATE orders SET status = 'cancelled', claimed_by = NULL WHERE id = ?",
-        [orderId],
-      );
+      db.run("UPDATE orders SET status = 'cancelled', claimed_by = NULL WHERE id = ?", [orderId]);
       db.run(
         "UPDATE franchisees SET current_order_id = NULL, total_earnings = total_earnings - ? WHERE id = ?",
         [penalty, stillClaimed.claimed_by],
@@ -212,7 +209,12 @@ export function orderRoutes(db: Database) {
     const effectiveSpeed = config.laser_speed * upgradeMultiplier(franchiseeRow.laser_upgrade);
 
     const cuttingTimeSeconds = calculateCuttingTime(
-      pieces.map((p) => ({ pieceW: p.piece_w, pieceH: p.piece_h, qty: p.qty, gainPerPiece: p.gain_per_piece })),
+      pieces.map((p) => ({
+        pieceW: p.piece_w,
+        pieceH: p.piece_h,
+        qty: p.qty,
+        gainPerPiece: p.gain_per_piece,
+      })),
       effectiveSpeed,
     );
     const cuttingEndsAt = Date.now() + Math.ceil(cuttingTimeSeconds * 1000);
@@ -223,10 +225,11 @@ export function orderRoutes(db: Database) {
       cuttingEndsAt,
       orderId,
     ]);
-    db.run(
-      `INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, ?, ?)`,
-      [orderId, franchisee.id, Date.now()],
-    );
+    db.run(`INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, ?, ?)`, [
+      orderId,
+      franchisee.id,
+      Date.now(),
+    ]);
     const insertPlacement = db.prepare(
       `INSERT INTO cutting_plan_placements (order_id, piece_id, rect_x, rect_y) VALUES (?, ?, ?, ?)`,
     );
@@ -236,7 +239,12 @@ export function orderRoutes(db: Database) {
 
     emitToDashboards({
       type: "order.cutting_started",
-      payload: { orderId, franchiseeId: franchisee.id, cuttingEndsAt, laserUpgrade: franchiseeRow.laser_upgrade },
+      payload: {
+        orderId,
+        franchiseeId: franchisee.id,
+        cuttingEndsAt,
+        laserUpgrade: franchiseeRow.laser_upgrade,
+      },
     });
 
     scheduleCuttingCompletion(orderId, cuttingEndsAt, () => {
@@ -316,7 +324,14 @@ function completeCutting(db: Database, orderId: string): void {
     const pl = placementMap.get(piece.id);
     if (
       !pl ||
-      !validateRectangle(pl.rect_x, pl.rect_y, piece.piece_w, piece.piece_h, order.support_w, order.support_h)
+      !validateRectangle(
+        pl.rect_x,
+        pl.rect_y,
+        piece.piece_w,
+        piece.piece_h,
+        order.support_w,
+        order.support_h,
+      )
     ) {
       anyInvalid = true;
     }
@@ -325,7 +340,12 @@ function completeCutting(db: Database, orderId: string): void {
   const isLate = Date.now() > order.deadline;
 
   const gain = calculateGain(
-    pieces.map((p) => ({ pieceW: p.piece_w, pieceH: p.piece_h, qty: p.qty, gainPerPiece: p.gain_per_piece })),
+    pieces.map((p) => ({
+      pieceW: p.piece_w,
+      pieceH: p.piece_h,
+      qty: p.qty,
+      gainPerPiece: p.gain_per_piece,
+    })),
     order.error_penalty,
     order.delay_penalty,
     anyInvalid,

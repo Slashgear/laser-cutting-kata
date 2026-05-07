@@ -436,19 +436,25 @@ describe("Scoring domain", () => {
   it("calculates cutting time correctly", async () => {
     const { calculateCuttingTime } = await import("../domain/scoring");
     // 1 piece type: qty=2, 50×50, perimeter=200, laserSpeed=10 → 200*2/10 = 40s
-    expect(calculateCuttingTime([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 0 }], 10)).toBe(40);
+    expect(calculateCuttingTime([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 0 }], 10)).toBe(
+      40,
+    );
   });
 
   it("subtracts error penalty for invalid rectangle", async () => {
     const { calculateGain } = await import("../domain/scoring");
     // gross = 2*10 = 20, error = 5 → 15
-    expect(calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, true, false)).toBe(15);
+    expect(
+      calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, true, false),
+    ).toBe(15);
   });
 
   it("subtracts delay penalty when late", async () => {
     const { calculateGain } = await import("../domain/scoring");
     // gross = 2*10 = 20, delay = 5 → 15
-    expect(calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, false, true)).toBe(15);
+    expect(
+      calculateGain([{ pieceW: 50, pieceH: 50, qty: 2, gainPerPiece: 10 }], 5, 5, false, true),
+    ).toBe(15);
   });
 });
 

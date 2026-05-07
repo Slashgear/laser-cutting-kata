@@ -1,4 +1,3 @@
-
 export type FranchiseeStatus = "premium" | "normal" | "low-cost";
 
 export type FranchiseeRankEntry = {
