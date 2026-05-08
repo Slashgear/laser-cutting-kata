@@ -7,7 +7,7 @@ function nowStr() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-function shortId(id) { return id ? id.slice(0, 8) + '…' : '—'; }
+function shortOrderId(id) { return id ? id.slice(0, 13) : '—'; }
 
 // ── Event feed ────────────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ function connect() {
     const pieces = (o.pieces || []).map(p => `${p.pieceW.toFixed(0)}×${p.pieceH.toFixed(0)} ×${p.qty}`).join(', ');
     const gain = (o.pieces || []).reduce((s, p) => s + p.qty * p.gainPerPiece, 0).toFixed(1);
     addEvent('ev-new', 'new order',
-      `<span class="ev-hl">${shortId(o.id)}</span> · ${o.category} · ${o.supportW}×${o.supportH} ${o.unit} · ${pieces} · <span class="ev-hl">+${gain}</span>`);
+      `<span class="ev-hl">${shortOrderId(o.id)}</span> · ${o.category} · ${o.supportW}×${o.supportH} ${o.unit} · ${pieces} · <span class="ev-hl">+${gain}</span>`);
     updateStats();
   });
 
@@ -186,7 +186,7 @@ function connect() {
     const o = orders.get(orderId);
     if (o) { orders.set(orderId, { ...o, status: 'claimed', claimedBy: franchiseeId }); updateStats(); }
     addEvent('ev-claimed', 'claimed',
-      `<span class="ev-hl">${shortId(orderId)}</span> by <span class="ev-hl">${shortId(franchiseeId)}</span>`);
+      `<span class="ev-hl">${shortOrderId(orderId)}</span> by <span class="ev-hl">${franchiseeId}</span>`);
   });
 
   es.addEventListener('order.cutting_started', e => {
@@ -194,7 +194,7 @@ function connect() {
     const o = orders.get(orderId);
     if (o) { orders.set(orderId, { ...o, status: 'cutting' }); updateStats(); }
     addEvent('ev-cutting', 'cutting',
-      `<span class="ev-hl">${shortId(orderId)}</span> by <span class="ev-hl">${shortId(franchiseeId)}</span>`);
+      `<span class="ev-hl">${shortOrderId(orderId)}</span> by <span class="ev-hl">${franchiseeId}</span>`);
   });
 
   es.addEventListener('order.completed', e => {
@@ -203,7 +203,7 @@ function connect() {
     if (o) { orders.set(orderId, { ...o, status: 'completed' }); updateStats(); }
     const gainStr = gain >= 0 ? `+${gain.toFixed(2)}` : gain.toFixed(2);
     addEvent('ev-completed', 'completed',
-      `<span class="ev-hl">${shortId(orderId)}</span> by <span class="ev-hl">${shortId(franchiseeId)}</span> · <span class="ev-hl">${gainStr}</span>`);
+      `<span class="ev-hl">${shortOrderId(orderId)}</span> by <span class="ev-hl">${franchiseeId}</span> · <span class="ev-hl">${gainStr}</span>`);
     loadChart();
   });
 
@@ -211,13 +211,13 @@ function connect() {
     const { orderId } = JSON.parse(e.data);
     const o = orders.get(orderId);
     if (o) { orders.set(orderId, { ...o, status: 'cancelled' }); updateStats(); }
-    addEvent('ev-cancelled', 'cancelled', `<span class="ev-hl">${shortId(orderId)}</span>`);
+    addEvent('ev-cancelled', 'cancelled', `<span class="ev-hl">${shortOrderId(orderId)}</span>`);
   });
 
   es.addEventListener('status.changed', e => {
     const { franchiseeId, oldStatus, newStatus } = JSON.parse(e.data);
     addEvent('ev-status', 'status',
-      `<span class="ev-hl">${shortId(franchiseeId)}</span> ${oldStatus} → <span class="ev-hl">${newStatus}</span>`);
+      `<span class="ev-hl">${franchiseeId}</span> ${oldStatus} → <span class="ev-hl">${newStatus}</span>`);
   });
 
   es.onerror = () => {
