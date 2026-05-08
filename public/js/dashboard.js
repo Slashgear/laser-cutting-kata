@@ -68,6 +68,43 @@ function updateStats() {
   document.getElementById('count-completed').textContent = counts.completed;
 }
 
+// ── Session stats ─────────────────────────────────────────────────────────────
+
+async function loadStats() {
+  const res = await fetch('/stats');
+  if (!res.ok) return;
+  const s = await res.json();
+  document.getElementById('sc-completed').textContent = s.completed;
+  document.getElementById('sc-cancelled').textContent = s.cancelled;
+  document.getElementById('sc-errored').textContent = s.errored;
+  document.getElementById('sc-pieces').textContent = s.piecesCut;
+}
+
+// ── Leaderboard ───────────────────────────────────────────────────────────────
+
+async function loadLeaderboard() {
+  const res = await fetch('/leaderboard');
+  if (!res.ok) return;
+  const list = await res.json();
+  const body = document.getElementById('lb-body');
+  if (!body) return;
+  if (list.length === 0) {
+    body.innerHTML = '<div id="lb-empty">No players yet</div>';
+    return;
+  }
+  const tierClass = s => s === 'premium' ? 'tier-premium' : s === 'low-cost' ? 'tier-low-cost' : 'tier-normal';
+  const rankClass = i => i === 0 ? 'lb-rank top1' : i === 1 ? 'lb-rank top2' : i === 2 ? 'lb-rank top3' : 'lb-rank';
+  const rankLabel = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+  body.innerHTML = list.map((f, i) => {
+    const earn = f.totalEarnings >= 0 ? `+${f.totalEarnings.toFixed(2)}` : f.totalEarnings.toFixed(2);
+    return `<div class="lb-row">
+      <span class="${rankClass(i)}">${rankLabel(i)}</span>
+      <span class="lb-name">${f.name}<br><span class="lb-tier ${tierClass(f.status)}">${f.status}</span></span>
+      <span class="lb-earnings ${tierClass(f.status)}">${earn}</span>
+    </div>`;
+  }).join('');
+}
+
 // ── Chart ─────────────────────────────────────────────────────────────────────
 
 async function loadChart() {
@@ -159,17 +196,38 @@ function renderChart({ series, gameStart }) {
 
 // ── SSE ───────────────────────────────────────────────────────────────────────
 
+let es = null;
+let statusTimer = null;
+
+function setConnected() {
+  clearTimeout(statusTimer);
+  document.getElementById('conn-dot').className = 'dot connected';
+  document.getElementById('conn-label').textContent = 'Live';
+}
+
+function setConnecting() {
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    document.getElementById('conn-dot').className = 'dot disconnected';
+    document.getElementById('conn-label').textContent = 'Reconnecting…';
+  }, 2000);
+}
+
 function connect() {
-  const es = new EventSource('/stream/dashboard');
+  if (es) es.close();
+  es = new EventSource('/stream/dashboard');
 
   es.addEventListener('snapshot', e => {
     const snap = JSON.parse(e.data);
     snap.forEach(o => { orders.set(o.id, o); });
-    document.getElementById('conn-dot').className = 'dot connected';
-    document.getElementById('conn-label').textContent = 'Live';
+    setConnected();
     updateStats();
     loadChart();
+    loadStats();
+    loadLeaderboard();
   });
+
+  es.addEventListener('heartbeat', () => {});
 
   es.addEventListener('order.new', e => {
     const o = JSON.parse(e.data);
@@ -205,6 +263,8 @@ function connect() {
     addEvent('ev-completed', 'completed',
       `<span class="ev-hl">${shortOrderId(orderId)}</span> by <span class="ev-hl">${franchiseeId}</span> · <span class="ev-hl">${gainStr}</span>`);
     loadChart();
+    loadStats();
+    loadLeaderboard();
   });
 
   es.addEventListener('order.cancelled', e => {
@@ -212,19 +272,23 @@ function connect() {
     const o = orders.get(orderId);
     if (o) { orders.set(orderId, { ...o, status: 'cancelled' }); updateStats(); }
     addEvent('ev-cancelled', 'cancelled', `<span class="ev-hl">${shortOrderId(orderId)}</span>`);
+    loadStats();
   });
 
   es.addEventListener('status.changed', e => {
     const { franchiseeId, oldStatus, newStatus } = JSON.parse(e.data);
     addEvent('ev-status', 'status',
       `<span class="ev-hl">${franchiseeId}</span> ${oldStatus} → <span class="ev-hl">${newStatus}</span>`);
+    loadLeaderboard();
   });
 
   es.onerror = () => {
-    document.getElementById('conn-dot').className = 'dot disconnected';
-    document.getElementById('conn-label').textContent = 'Reconnecting…';
-    es.close();
-    setTimeout(connect, 3000);
+    setConnecting();
+    if (es.readyState === EventSource.CLOSED) {
+      es = null;
+      setTimeout(connect, 3000);
+    }
+    // If CONNECTING, the browser handles auto-reconnect automatically
   };
 }
 

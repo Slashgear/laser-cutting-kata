@@ -43,8 +43,15 @@ export function sseRoutes(db: Database) {
         data: JSON.stringify(mapManyOrders(db, pendingOrders)),
       });
 
+      const hb = setInterval(() => {
+        stream.writeSSE({ event: "heartbeat", data: "{}" }).catch(() => clearInterval(hb));
+      }, 8_000);
+
       await new Promise<void>((resolve) => {
-        stream.onAbort(resolve);
+        stream.onAbort(() => {
+          clearInterval(hb);
+          resolve();
+        });
       });
       unregister(connId);
     });
@@ -67,8 +74,15 @@ export function sseRoutes(db: Database) {
         data: JSON.stringify(mapManyOrders(db, activeOrders)),
       });
 
+      const hb = setInterval(() => {
+        stream.writeSSE({ event: "heartbeat", data: "{}" }).catch(() => clearInterval(hb));
+      }, 8_000);
+
       await new Promise<void>((resolve) => {
-        stream.onAbort(resolve);
+        stream.onAbort(() => {
+          clearInterval(hb);
+          resolve();
+        });
       });
       unregister(connId);
     });

@@ -8,20 +8,6 @@ type Connection = {
 };
 
 const connections = new Map<string, Connection>();
-let heartbeatHandle: ReturnType<typeof setInterval> | null = null;
-
-function startHeartbeat(): void {
-  if (heartbeatHandle !== null) return;
-  heartbeatHandle = setInterval(() => {
-    for (const conn of connections.values()) {
-      try {
-        conn.write(": heartbeat\n\n");
-      } catch {
-        connections.delete(conn.id);
-      }
-    }
-  }, 15_000);
-}
 
 export function register(
   write: (data: string) => void,
@@ -30,7 +16,6 @@ export function register(
 ): string {
   const id = crypto.randomUUID();
   connections.set(id, { id, write, franchiseeId, role });
-  startHeartbeat();
   return id;
 }
 

@@ -104,6 +104,28 @@ app.get("/leaderboard/curves", (c) => {
   });
 });
 
+app.get("/stats", (c) => {
+  const { completed } = db
+    .query("SELECT COUNT(*) as completed FROM orders WHERE status = 'completed'")
+    .get() as { completed: number };
+  const { cancelled } = db
+    .query("SELECT COUNT(*) as cancelled FROM orders WHERE status = 'cancelled'")
+    .get() as { cancelled: number };
+  const { errored } = db
+    .query(
+      "SELECT COUNT(DISTINCT order_id) as errored FROM transactions WHERE type = 'error_penalty'",
+    )
+    .get() as { errored: number };
+  const { pieces } = db
+    .query(
+      `SELECT COALESCE(SUM(op.qty), 0) as pieces
+       FROM order_pieces op JOIN orders o ON o.id = op.order_id
+       WHERE o.status = 'completed'`,
+    )
+    .get() as { pieces: number };
+  return c.json({ completed, cancelled, errored, piecesCut: pieces });
+});
+
 // Public leaderboard endpoint (for the dashboard UI)
 app.get("/leaderboard", (c) => {
   const rows = db
