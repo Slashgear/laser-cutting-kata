@@ -206,7 +206,10 @@ export function PlayerView() {
     title: "Player",
     currentPath: "/player",
     pageStyle: CSS,
-    navLinks: [{ href: "/player", label: "Player", icon: "◉" }],
+    navLinks: [
+      { href: "/player", label: "Player", icon: "◉" },
+      { href: "/docs", label: "API Docs", icon: "⊞" },
+    ],
     children: html`
       <!-- Profile bar -->
       <div id="profile-bar" style="display:none">
