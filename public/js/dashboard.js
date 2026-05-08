@@ -11,22 +11,48 @@ function shortId(id) { return id ? id.slice(0, 8) + '…' : '—'; }
 
 // ── Event feed ────────────────────────────────────────────────────────────────
 
+const FEED_KEY = 'dashboard_events';
+
+function loadStoredEvents() {
+  try { return JSON.parse(sessionStorage.getItem(FEED_KEY) || '[]'); } catch { return []; }
+}
+
+function saveStoredEvents(events) {
+  try { sessionStorage.setItem(FEED_KEY, JSON.stringify(events)); } catch {}
+}
+
+function renderEventDiv(ev) {
+  const div = document.createElement('div');
+  div.className = 'ev';
+  div.innerHTML = `
+    <span class="ev-time">${ev.time}</span>
+    <span class="ev-badge ${ev.badgeClass}">${ev.badgeLabel}</span>
+    <span class="ev-detail">${ev.detail}</span>
+  `;
+  return div;
+}
+
+function restoreFeed() {
+  const stored = loadStoredEvents();
+  if (stored.length === 0) return;
+  const feed = document.getElementById('events-feed');
+  const empty = document.getElementById('feed-empty');
+  if (empty) empty.remove();
+  stored.forEach(ev => feed.appendChild(renderEventDiv(ev)));
+}
+
 function addEvent(badgeClass, badgeLabel, detail) {
   const feed = document.getElementById('events-feed');
   const empty = document.getElementById('feed-empty');
   if (empty) empty.remove();
 
-  const div = document.createElement('div');
-  div.className = 'ev';
-  div.innerHTML = `
-    <span class="ev-time">${nowStr()}</span>
-    <span class="ev-badge ${badgeClass}">${badgeLabel}</span>
-    <span class="ev-detail">${detail}</span>
-  `;
+  const ev = { time: nowStr(), badgeClass, badgeLabel, detail };
+  const div = renderEventDiv(ev);
   feed.insertBefore(div, feed.firstChild);
-
-  // Trim old events
   while (feed.children.length > MAX_EVENTS) feed.removeChild(feed.lastChild);
+
+  const stored = [ev, ...loadStoredEvents()].slice(0, MAX_EVENTS);
+  saveStoredEvents(stored);
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
@@ -134,6 +160,7 @@ function renderChart({ series, gameStart }) {
 // ── SSE ───────────────────────────────────────────────────────────────────────
 
 function connect() {
+  restoreFeed();
   const es = new EventSource('/stream/dashboard');
 
   es.addEventListener('snapshot', e => {
