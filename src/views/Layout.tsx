@@ -6,7 +6,6 @@ type NavLink = { href: string; label: string; icon: string };
 const NAV_LINKS: NavLink[] = [
   { href: "/dashboard", label: "Dashboard", icon: "◈" },
   { href: "/player", label: "Player", icon: "◉" },
-  { href: "/visualizer", label: "Visualizer", icon: "◌" },
   { href: "/admin", label: "Admin", icon: "⊛" },
   { href: "/docs", label: "API Docs", icon: "⊞" },
 ];
@@ -133,10 +132,19 @@ type LayoutProps = {
   currentPath: string;
   pageStyle?: string;
   requireAdminAuth?: boolean;
+  navLinks?: NavLink[];
   children: HtmlEscapedString | Promise<HtmlEscapedString>;
 };
 
-export function Layout({ title, currentPath, pageStyle, requireAdminAuth, children }: LayoutProps) {
+export function Layout({
+  title,
+  currentPath,
+  pageStyle,
+  requireAdminAuth,
+  navLinks,
+  children,
+}: LayoutProps) {
+  const links = navLinks ?? NAV_LINKS;
   return html`<!DOCTYPE html>
     <html lang="en">
       <head>
@@ -153,12 +161,14 @@ export function Layout({ title, currentPath, pageStyle, requireAdminAuth, childr
         <nav class="top-nav">
           <div class="brand">&#9649; <span>Laser</span> Cutting</div>
           ${raw(
-            NAV_LINKS.map(
-              ({ href, label, icon }) =>
-                `<a href="${href}" class="nav-link${currentPath === href ? " active" : ""}">
+            links
+              .map(
+                ({ href, label, icon }) =>
+                  `<a href="${href}" class="nav-link${currentPath === href ? " active" : ""}">
             <span class="icon">${icon}</span>${label}
           </a>`,
-            ).join(""),
+              )
+              .join(""),
           )}
         </nav>
         <div class="page-content">${children}</div>

@@ -6,6 +6,11 @@ let pendingToken = null;
 let sse = null;
 let countdownInterval = null;
 let deadlineInterval = null;
+let cutLaserAnimation = null;
+
+const CUT_PIECE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6'];
+const CUT_LASER_COLORS = { 0: '#3b82f6', 1: '#cd7f32', 2: '#c0c0c0', 3: '#ffd700' };
+function cutLaserColor(u) { return CUT_LASER_COLORS[u] ?? CUT_LASER_COLORS[0]; }
 const pendingOrders = new Map();
 
 // ── Auth ──────────────────────────────────────────────────────────────────
@@ -197,6 +202,7 @@ function showPage(name) {
   const tabs = document.getElementById('player-tabs');
   if (tabs) tabs.style.display = gameTabs.includes(name) && token ? 'flex' : 'none';
   if (name !== 'plan') { clearInterval(deadlineInterval); deadlineInterval = null; }
+  if (name !== 'cutting') stopCutLaser();
 }
 
 // ── SSE ───────────────────────────────────────────────────────────────────
@@ -531,7 +537,11 @@ async function submitPlan() {
   });
   const data = await res.json();
   if (!res.ok) { document.getElementById('plan-error').textContent = data.error; return; }
-  showCuttingPage(data.cuttingEndsAt);
+  const enrichedPlacements = placements.map(pl => {
+    const piece = o.pieces.find(p => p.id === pl.pieceId);
+    return { ...pl, pieceW: pl.flipped ? piece.pieceH : piece.pieceW, pieceH: pl.flipped ? piece.pieceW : piece.pieceH };
+  });
+  showCuttingPage(data.cuttingEndsAt, o, enrichedPlacements);
 }
 
 async function cancelClaim() {
@@ -543,9 +553,9 @@ async function cancelClaim() {
   activeOrder = null; await refreshProfile(); showPage('orders');
 }
 
-// ── Cutting countdown ─────────────────────────────────────────────────────
+// ── Cutting countdown + embedded visualizer ───────────────────────────────
 
-function showCuttingPage(endsAt) {
+function showCuttingPage(endsAt, order, placements) {
   showPage('cutting');
   const end = new Date(endsAt).getTime();
   clearInterval(countdownInterval);
@@ -556,6 +566,107 @@ function showCuttingPage(endsAt) {
       String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     if (delta === 0) clearInterval(countdownInterval);
   }, 500);
+  if (order && placements) {
+    renderCutCanvas(order, placements);
+    startCutLaser(order, placements, endsAt);
+  }
+}
+
+function renderCutCanvas(order, placements) {
+  const wrap = document.getElementById('cut-viz-wrap');
+  const canvas = document.getElementById('cut-canvas');
+  if (!wrap || !canvas) return;
+  const PAD = 24;
+  const wW = wrap.clientWidth || 400;
+  const wH = wrap.clientHeight || 300;
+  const fit = Math.min((wW - PAD * 2) / order.supportW, (wH - PAD * 2) / order.supportH);
+  const cW = Math.round(order.supportW * fit + PAD * 2);
+  const cH = Math.round(order.supportH * fit + PAD * 2);
+  canvas.width = cW; canvas.height = cH;
+  canvas.style.width = cW + 'px'; canvas.style.height = cH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, cW, cH);
+  const ox = PAD, oy = PAD;
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(ox, oy, order.supportW * fit, order.supportH * fit);
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 0.5;
+  const step = Math.pow(10, Math.floor(Math.log10(Math.max(order.supportW, order.supportH))) - 1) * fit;
+  for (let x = ox; x <= ox + order.supportW * fit; x += step) { ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + order.supportH * fit); ctx.stroke(); }
+  for (let y = oy; y <= oy + order.supportH * fit; y += step) { ctx.beginPath(); ctx.moveTo(ox, y); ctx.lineTo(ox + order.supportW * fit, y); ctx.stroke(); }
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ctx.strokeRect(ox, oy, order.supportW * fit, order.supportH * fit);
+  placements.forEach((p, i) => {
+    const color = CUT_PIECE_COLORS[i % CUT_PIECE_COLORS.length];
+    ctx.fillStyle = color + '22';
+    ctx.fillRect(ox + p.x * fit, oy + p.y * fit, p.pieceW * fit, p.pieceH * fit);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
+    ctx.strokeRect(ox + p.x * fit, oy + p.y * fit, p.pieceW * fit, p.pieceH * fit);
+    ctx.setLineDash([]);
+  });
+}
+
+function buildCutLaserPath(placements) {
+  const segs = [];
+  for (const p of placements) {
+    const corners = [
+      { x: p.x, y: p.y }, { x: p.x + p.pieceW, y: p.y },
+      { x: p.x + p.pieceW, y: p.y + p.pieceH }, { x: p.x, y: p.y + p.pieceH },
+      { x: p.x, y: p.y },
+    ];
+    for (let i = 0; i < corners.length - 1; i++) segs.push({ from: corners[i], to: corners[i + 1] });
+  }
+  return segs;
+}
+
+function stopCutLaser() {
+  if (cutLaserAnimation) { cancelAnimationFrame(cutLaserAnimation); cutLaserAnimation = null; }
+  const beam = document.getElementById('cut-beam');
+  if (beam) beam.style.display = 'none';
+}
+
+function startCutLaser(order, placements, endsAt) {
+  stopCutLaser();
+  const wrap = document.getElementById('cut-viz-wrap');
+  const canvas = document.getElementById('cut-canvas');
+  const beam = document.getElementById('cut-beam');
+  if (!wrap || !canvas || !beam) return;
+  const upgrade = me?.laserUpgrade ?? 0;
+  const color = cutLaserColor(upgrade);
+  beam.style.background = color;
+  beam.style.boxShadow = `0 0 8px 2px ${color}aa`;
+  beam.style.display = 'block';
+  const endTs = new Date(endsAt).getTime();
+  const totalMs = endTs - Date.now();
+  if (totalMs <= 0) { stopCutLaser(); return; }
+  const PAD = 24;
+  const wW = wrap.clientWidth || 400;
+  const wH = wrap.clientHeight || 300;
+  const fit = Math.min((wW - PAD * 2) / order.supportW, (wH - PAD * 2) / order.supportH);
+  const segs = buildCutLaserPath(placements);
+  const dists = segs.map(s => Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y));
+  const total = dists.reduce((a, b) => a + b, 0);
+  const cum = dists.reduce((acc, d) => [...acc, acc[acc.length - 1] + d], [0]);
+  const SZ = 10;
+  let start = null;
+  function animate(ts) {
+    if (!start) start = ts;
+    const prog = Math.min((ts - start) / totalMs, 1);
+    const dist = prog * total;
+    let si = 0;
+    for (let i = 1; i < cum.length; i++) { if (cum[i] >= dist) { si = i - 1; break; } }
+    const t = cum[si + 1] > cum[si] ? (dist - cum[si]) / (cum[si + 1] - cum[si]) : 0;
+    const seg = segs[si];
+    if (!seg) return;
+    const bx = seg.from.x + (seg.to.x - seg.from.x) * t;
+    const by = seg.from.y + (seg.to.y - seg.from.y) * t;
+    const wrapR = wrap.getBoundingClientRect();
+    const canvR = canvas.getBoundingClientRect();
+    beam.style.left = `${canvR.left - wrapR.left + PAD + bx * fit - SZ / 2}px`;
+    beam.style.top  = `${canvR.top  - wrapR.top  + PAD + by * fit - SZ / 2}px`;
+    if (prog < 1) { cutLaserAnimation = requestAnimationFrame(animate); }
+    else stopCutLaser();
+  }
+  cutLaserAnimation = requestAnimationFrame(animate);
 }
 
 // ── Result ────────────────────────────────────────────────────────────────

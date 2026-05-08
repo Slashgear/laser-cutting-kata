@@ -161,6 +161,19 @@ const CSS = `
   .up-gold   .upgrade-icon { color: #b45309; }
   #upgrade-msg { font-size: 0.82rem; margin-top: 14px; min-height: 20px; }
 
+  /* ── Embedded cutting visualizer ───────────────────────── */
+  #cut-viz-wrap {
+    position: relative; background: #111; border-radius: 8px;
+    overflow: hidden; height: 320px; margin-top: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #cut-canvas { display: block; }
+  #cut-beam {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    pointer-events: none; display: none;
+    background: #3b82f6; box-shadow: 0 0 8px 2px #3b82f6aa;
+  }
+
   /* ── Result ──────────────────────────────────────────────── */
   .result-gain { font-size: 2rem; font-weight: 700; margin: 8px 0; }
   .result-gain.positive { color: #16a34a; }
@@ -193,6 +206,7 @@ export function PlayerView() {
     title: "Player",
     currentPath: "/player",
     pageStyle: CSS,
+    navLinks: [{ href: "/player", label: "Player", icon: "◉" }],
     children: html`
       <!-- Profile bar -->
       <div id="profile-bar" style="display:none">
@@ -434,12 +448,23 @@ export function PlayerView() {
 
       <!-- ── CUTTING IN PROGRESS ────────────────────────────── -->
       <div id="page-cutting" class="page">
-        <div class="card" style="text-align:center">
-          <h2>&#9650; Cutting in progress</h2>
-          <div id="countdown-display">--:--</div>
-          <p style="color:#888;font-size:0.8rem">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h2 style="margin:0">&#9650; Cutting in progress</h2>
+            <div
+              id="countdown-display"
+              style="font-size:2rem;font-weight:700;color:#fb923c;font-variant-numeric:tabular-nums"
+            >
+              --:--
+            </div>
+          </div>
+          <p style="color:#888;font-size:0.8rem;margin:6px 0 0">
             The laser is running. No commands accepted until it completes.
           </p>
+          <div id="cut-viz-wrap">
+            <canvas id="cut-canvas"></canvas>
+            <div id="cut-beam"></div>
+          </div>
         </div>
       </div>
 
