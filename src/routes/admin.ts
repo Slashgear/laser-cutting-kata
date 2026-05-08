@@ -211,6 +211,51 @@ export function adminRoutes(db: Database) {
     return c.json(getScenarioStatus());
   });
 
+  app.delete("/admin/orders/:id", (c) => {
+    const orderId = c.req.param("id");
+    const order = db.query("SELECT id, status FROM orders WHERE id = ?").get(orderId) as {
+      id: string;
+      status: string;
+    } | null;
+    if (!order) return c.json({ error: "Order not found" }, 404);
+    if (order.status !== "pending") {
+      return c.json({ error: "Only pending orders can be deleted" }, 400);
+    }
+    db.run("DELETE FROM order_pieces WHERE order_id = ?", [orderId]);
+    db.run("DELETE FROM orders WHERE id = ?", [orderId]);
+    return c.json({ ok: true });
+  });
+
+  app.get("/admin/orders", (c) => {
+    const rows = db
+      .query(
+        "SELECT id, category, support_w, support_h, unit, status, claimed_by, deadline, created_at FROM orders WHERE status IN ('pending','claimed','cutting') ORDER BY created_at DESC",
+      )
+      .all() as Array<{
+      id: string;
+      category: string;
+      support_w: number;
+      support_h: number;
+      unit: string;
+      status: string;
+      claimed_by: string | null;
+      deadline: number;
+      created_at: number;
+    }>;
+    return c.json(
+      rows.map((r) => ({
+        id: r.id,
+        category: r.category,
+        supportW: r.support_w,
+        supportH: r.support_h,
+        unit: r.unit,
+        status: r.status,
+        claimedBy: r.claimed_by,
+        deadline: new Date(r.deadline).toISOString(),
+      })),
+    );
+  });
+
   app.delete("/admin/franchisees/:id", (c) => {
     const franchiseeId = c.req.param("id");
     const franchisee = db

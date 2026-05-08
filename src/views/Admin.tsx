@@ -105,6 +105,9 @@ const CSS = `
   .tier-premium { color: #facc15; }
   .tier-normal { color: #888; }
   .tier-lowcost { color: #ef4444; }
+  .st-pending { color: #6c63ff; }
+  .st-claimed { color: #38bdf8; }
+  .st-cutting { color: #fb923c; }
 `;
 
 export function AdminView() {
@@ -152,6 +155,34 @@ export function AdminView() {
               </div>
             </button>
           </div>
+
+          <div
+            class="section-title"
+            style="display:flex;align-items:center;justify-content:space-between"
+          >
+            Active Orders
+            <button style="font-size:0.65rem;padding:3px 10px" onclick="loadActiveOrders()">
+              ↺ Refresh
+            </button>
+          </div>
+          <table style="margin-bottom:24px">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Cat</th>
+                <th>Support</th>
+                <th>Status</th>
+                <th>Claimed by</th>
+                <th>Deadline</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ao-tbody">
+              <tr>
+                <td colspan="7" style="color:#333;padding:16px;text-align:center">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
 
           <div class="section-title">Add Single Order</div>
           <div class="form-grid">

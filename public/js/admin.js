@@ -29,6 +29,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-pane').forEach(p => {
     p.classList.toggle('active', p.id === 'tab-' + name);
   });
+  if (name === 'orders') loadActiveOrders();
   if (name === 'config') loadConfig();
   if (name === 'franchisees') loadFranchisees();
 }
@@ -261,6 +262,43 @@ async function loadFranchisees() {
 
 function copyText(text) {
   navigator.clipboard.writeText(text).then(() => toast('Copied!', 'success'));
+}
+
+// ── Active orders ─────────────────────────────────────────────────────────
+
+async function loadActiveOrders() {
+  const res = await fetch('/admin/orders', { headers: authHeaders() });
+  if (!res.ok) { toast('Failed to load orders', 'error'); return; }
+  const list = await res.json();
+  const tbody = document.getElementById('ao-tbody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#333;padding:16px;text-align:center">No active orders</td></tr>';
+    return;
+  }
+  const fmtDl = iso => {
+    const d = new Date(iso);
+    const diff = Math.round((d - Date.now()) / 60000);
+    return diff > 0 ? `+${diff}min` : `${diff}min`;
+  };
+  tbody.innerHTML = list.map(o => `
+    <tr>
+      <td style="font-size:0.65rem;color:#666" title="${o.id}">${o.id.slice(0, 13)}</td>
+      <td>${o.category}</td>
+      <td>${o.supportW}×${o.supportH} ${o.unit}</td>
+      <td class="st-${o.status}">${o.status}</td>
+      <td>${o.claimedBy ?? '—'}</td>
+      <td>${fmtDl(o.deadline)}</td>
+      <td>${o.status === 'pending'
+        ? `<button class="kick-btn" onclick="deleteOrder('${o.id}')">✕</button>`
+        : ''}</td>
+    </tr>
+  `).join('');
+}
+
+async function deleteOrder(id) {
+  const res = await fetch(`/admin/orders/${id}`, { method: 'DELETE', headers: authHeaders() });
+  if (res.ok) { toast('Order deleted', 'success'); loadActiveOrders(); }
+  else { const e = await res.json().catch(() => ({})); toast(`Error: ${e.error ?? 'unknown'}`, 'error'); }
 }
 
 async function kickFranchisee(id) {
