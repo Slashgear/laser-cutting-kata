@@ -392,7 +392,24 @@ export function PlayerView() {
       <!-- ── CUTTING PLAN ───────────────────────────────────── -->
       <div id="page-plan" class="page">
         <div class="card">
-          <h2>Submit cutting plan</h2>
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px"
+          >
+            <h2 style="margin:0">Submit cutting plan</h2>
+            <div style="text-align:right">
+              <div
+                style="font-size:0.65rem;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px"
+              >
+                Deadline
+              </div>
+              <div
+                id="plan-deadline-countdown"
+                style="font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;color:#fb923c"
+              >
+                --:--
+              </div>
+            </div>
+          </div>
           <div class="info-grid" id="plan-info"></div>
           <h3>Place each piece on the support</h3>
           <div id="viz-container">

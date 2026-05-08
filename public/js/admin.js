@@ -238,7 +238,7 @@ async function loadFranchisees() {
   const list = await res.json();
   const tbody = document.getElementById('f-tbody');
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="color:#333;padding:20px;text-align:center">No franchisees registered yet</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="color:#333;padding:20px;text-align:center">No franchisees registered yet</td></tr>';
     return;
   }
   const tierClass = s => s === 'premium' ? 'tier-premium' : s === 'low-cost' ? 'tier-lowcost' : 'tier-normal';
@@ -252,12 +252,22 @@ async function loadFranchisees() {
         <span class="token-cell">${f.token}</span>
         <button class="copy-btn" onclick="copyText('${f.token}')" title="Copy token">⊕</button>
       </td>
+      <td>
+        <button class="kick-btn" onclick="kickFranchisee('${f.id}')">✕ Kick</button>
+      </td>
     </tr>
   `).join('');
 }
 
 function copyText(text) {
   navigator.clipboard.writeText(text).then(() => toast('Copied!', 'success'));
+}
+
+async function kickFranchisee(id) {
+  if (!confirm(`Kick franchisee "${id}"? Their active order will be released.`)) return;
+  const res = await fetch(`/admin/franchisees/${id}`, { method: 'DELETE', headers: authHeaders() });
+  if (res.ok) { toast('Franchisee kicked', 'success'); loadFranchisees(); }
+  else { const e = await res.json().catch(() => ({})); toast(`Error: ${e.error ?? 'unknown'}`, 'error'); }
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ let pendingClaimOrderId = null;
 let pendingToken = null;
 let sse = null;
 let countdownInterval = null;
+let deadlineInterval = null;
 const pendingOrders = new Map();
 
 // ── Auth ──────────────────────────────────────────────────────────────────
@@ -195,6 +196,7 @@ function showPage(name) {
   const gameTabs = ['orders', 'upgrades', 'leaderboard', 'history'];
   const tabs = document.getElementById('player-tabs');
   if (tabs) tabs.style.display = gameTabs.includes(name) && token ? 'flex' : 'none';
+  if (name !== 'plan') { clearInterval(deadlineInterval); deadlineInterval = null; }
 }
 
 // ── SSE ───────────────────────────────────────────────────────────────────
@@ -381,6 +383,18 @@ function showPlanPage(order) {
   buildSvg(order);
   updateViz();
   showPage('plan');
+
+  const deadlineMs = new Date(order.deadline).getTime();
+  clearInterval(deadlineInterval);
+  deadlineInterval = setInterval(() => {
+    const delta = Math.max(0, deadlineMs - Date.now());
+    const s = Math.floor(delta / 1000);
+    const el = document.getElementById('plan-deadline-countdown');
+    if (!el) return;
+    el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    el.style.color = s < 60 ? '#dc2626' : '#fb923c';
+    if (delta === 0) { clearInterval(deadlineInterval); deadlineInterval = null; }
+  }, 500);
 }
 
 function buildSvg(order) {

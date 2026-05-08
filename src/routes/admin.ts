@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "bun:sqlite";
 import type { AppEnv } from "../index";
 import { emitToDashboards, emitToEligibleFranchisees } from "../sse/broker";
+import { clearAllTimers } from "../domain/cutting-timer";
 import {
   startScheduler,
   stopScheduler,
@@ -208,6 +209,53 @@ export function adminRoutes(db: Database) {
 
   app.get("/admin/scenario", (c) => {
     return c.json(getScenarioStatus());
+  });
+
+  app.delete("/admin/franchisees/:id", (c) => {
+    const franchiseeId = c.req.param("id");
+    const franchisee = db
+      .query("SELECT id, current_order_id FROM franchisees WHERE id = ?")
+      .get(franchiseeId) as { id: string; current_order_id: string | null } | null;
+    if (!franchisee) return c.json({ error: "Franchisee not found" }, 404);
+
+    if (franchisee.current_order_id) {
+      const orderId = franchisee.current_order_id;
+      clearAllTimers(orderId);
+      const order = db.query("SELECT status, category FROM orders WHERE id = ?").get(orderId) as {
+        status: string;
+        category: string;
+      } | null;
+      if (order?.status === "claimed") {
+        db.run(
+          "UPDATE orders SET status = 'pending', claimed_by = NULL, max_response_ts = NULL WHERE id = ?",
+          [orderId],
+        );
+        const released = fetchOrderById(db, orderId);
+        if (released) {
+          const eligibleIds = new Set(
+            (order.category === "premium"
+              ? (db
+                  .query("SELECT id FROM franchisees WHERE status = 'premium' AND id != ?")
+                  .all(franchiseeId) as Array<{ id: string }>)
+              : (db.query("SELECT id FROM franchisees WHERE id != ?").all(franchiseeId) as Array<{
+                  id: string;
+                }>)
+            ).map((f) => f.id),
+          );
+          emitToEligibleFranchisees({ type: "order.new", payload: released }, eligibleIds);
+          emitToDashboards({ type: "order.new", payload: released });
+        }
+      } else if (order?.status === "cutting") {
+        db.run(
+          "UPDATE orders SET status = 'cancelled', claimed_by = NULL, cutting_ends_at = NULL WHERE id = ?",
+          [orderId],
+        );
+        emitToDashboards({ type: "order.cancelled", payload: { orderId } });
+      }
+    }
+
+    db.run("DELETE FROM franchisees WHERE id = ?", [franchiseeId]);
+    return c.json({ ok: true });
   });
 
   app.get("/admin/franchisees", (c) => {

@@ -97,6 +97,11 @@ const CSS = `
     font-size: 0.7rem; padding: 0 4px;
   }
   .copy-btn:hover { color: #aaa; }
+  .kick-btn {
+    background: #2a0a0a; border: 1px solid #ef444440; color: #ef4444;
+    font-size: 0.65rem; padding: 3px 8px; border-radius: 3px; cursor: pointer;
+  }
+  .kick-btn:hover { background: #3a0a0a; border-color: #ef4444; }
   .tier-premium { color: #facc15; }
   .tier-normal { color: #888; }
   .tier-lowcost { color: #ef4444; }
@@ -260,11 +265,12 @@ export function AdminView() {
                 <th>Status</th>
                 <th>Earnings</th>
                 <th>Token</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="f-tbody">
               <tr>
-                <td colspan="5" style="color:#333;padding:20px;text-align:center">Loading…</td>
+                <td colspan="6" style="color:#333;padding:20px;text-align:center">Loading…</td>
               </tr>
             </tbody>
           </table>

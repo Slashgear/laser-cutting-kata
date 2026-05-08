@@ -26,30 +26,29 @@ const CSS = `
   #chart-svg { width: 100%; height: 200px; display: block; }
   #chart-empty { color: #333; font-size: 0.72rem; text-align: center; padding: 60px 0; }
   main { flex: 1; overflow-y: auto; padding: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-  thead th {
-    text-align: left; padding: 6px 10px;
-    border-bottom: 1px solid #333;
-    color: #666; letter-spacing: 1px; text-transform: uppercase; font-size: 0.65rem;
-    position: sticky; top: 0; background: #0a0a0a;
+  #events-feed { display: flex; flex-direction: column; gap: 5px; }
+  #feed-empty { color: #333; font-size: 0.72rem; text-align: center; padding: 40px 0; }
+  .ev {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 4px;
+    border: 1px solid #1a1a1a; background: #0d0d0d;
+    font-size: 0.72rem; animation: ev-in 0.3s ease-out;
   }
-  tbody tr { border-bottom: 1px solid #1a1a1a; transition: background 0.3s; }
-  tbody tr:hover { background: #111; }
-  tbody td { padding: 7px 10px; }
-  .status-badge {
-    display: inline-block; padding: 2px 8px; border-radius: 3px;
-    font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase; font-weight: bold;
+  @keyframes ev-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+  .ev-time { color: #333; font-size: 0.64rem; white-space: nowrap; flex-shrink: 0; }
+  .ev-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 3px;
+    font-size: 0.61rem; letter-spacing: 0.5px; text-transform: uppercase;
+    font-weight: bold; white-space: nowrap; flex-shrink: 0;
   }
-  .badge-pending   { background: #1a1a2e; color: #6c63ff; border: 1px solid #6c63ff40; }
-  .badge-claimed   { background: #0f2027; color: #38bdf8; border: 1px solid #38bdf840; }
-  .badge-cutting   { background: #1c0f00; color: #fb923c; border: 1px solid #fb923c40; }
-  .badge-completed { background: #052e16; color: #22c55e; border: 1px solid #22c55e40; }
-  .badge-cancelled { background: #1c0505; color: #ef4444; border: 1px solid #ef444440; }
-  .cat-premium { color: #facc15; }
-  .cat-normal  { color: #888; }
-  .flash { animation: flash 1.2s ease-out; }
-  @keyframes flash { 0% { background: #2a1a00; } 100% { background: transparent; } }
-  .countdown { color: #fb923c; font-size: 0.7rem; }
+  .ev-new       { background: #1a1a2e; color: #6c63ff; border: 1px solid #6c63ff40; }
+  .ev-claimed   { background: #0f2027; color: #38bdf8; border: 1px solid #38bdf840; }
+  .ev-cutting   { background: #1c0f00; color: #fb923c; border: 1px solid #fb923c40; }
+  .ev-completed { background: #052e16; color: #22c55e; border: 1px solid #22c55e40; }
+  .ev-cancelled { background: #1c0505; color: #ef4444; border: 1px solid #ef444440; }
+  .ev-status    { background: #1a1500; color: #facc15; border: 1px solid #facc1540; }
+  .ev-detail { color: #555; flex: 1; }
+  .ev-hl { color: #bbb; }
 `;
 
 export function DashboardView() {
@@ -79,28 +78,9 @@ export function DashboardView() {
       </div>
 
       <main>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Cat</th>
-              <th>Support</th>
-              <th>Pieces</th>
-              <th>Deadline</th>
-              <th>Est. Gain</th>
-              <th>Status</th>
-              <th>Claimed by</th>
-              <th>Cuts at</th>
-            </tr>
-          </thead>
-          <tbody id="orders-body">
-            <tr id="empty-state">
-              <td colspan="10" style="text-align:center;padding:40px;color:#333">
-                Waiting for data…
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div id="events-feed">
+          <div id="feed-empty">Waiting for events…</div>
+        </div>
       </main>
 
       <script src="/js/dashboard.js"></script>
