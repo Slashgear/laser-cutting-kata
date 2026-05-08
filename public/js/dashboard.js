@@ -160,7 +160,6 @@ function renderChart({ series, gameStart }) {
 // ── SSE ───────────────────────────────────────────────────────────────────────
 
 function connect() {
-  restoreFeed();
   const es = new EventSource('/stream/dashboard');
 
   es.addEventListener('snapshot', e => {
@@ -229,4 +228,5 @@ function connect() {
   };
 }
 
+restoreFeed();
 connect();

@@ -20,7 +20,7 @@ function startHeartbeat(): void {
         connections.delete(conn.id);
       }
     }
-  }, 30_000);
+  }, 15_000);
 }
 
 export function register(
