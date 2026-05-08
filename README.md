@@ -71,7 +71,8 @@ curl -X PUT http://localhost:3000/admin/config \
     "premiumPct": 20,
     "lowcostPct": 20,
     "orderVolumeMin": 1,
-    "orderVolumeMax": 3
+    "orderVolumeMax": 3,
+    "claimTimeoutSecs": 300
   }'
 ```
 
@@ -82,6 +83,7 @@ curl -X PUT http://localhost:3000/admin/config \
 | `premiumPct` | Top X% of franchisees by earnings → premium status. |
 | `lowcostPct` | Bottom X% → low-cost status. |
 | `orderVolumeMin/Max` | Range of orders generated per cron tick. |
+| `claimTimeoutSecs` | Seconds after claiming before the plan deadline expires if no `maxResponseTimestamp` is set. |
 
 ### 3. Define the order sequence (optional)
 
@@ -142,7 +144,11 @@ curl -X POST http://localhost:3000/admin/orders \
 http://localhost:3000/dashboard
 ```
 
-Shows all active orders in real time, with status badges, cutting countdowns, and a live earnings curves chart. Requires admin token on first visit.
+Live admin view (requires admin token). Shows:
+- **Event feed** — real-time stream of order lifecycle events (new, claimed, cutting, completed, cancelled, tier changes)
+- **Earnings curves chart** — cumulative earnings per franchisee over time
+- **Session stats** — total orders validated/cancelled, orders with errors, pieces cut
+- **Leaderboard** — franchisees ranked by cumulative earnings with tier badges
 
 ---
 
@@ -280,10 +286,10 @@ Recalculated after every cut validation, based on cumulative earnings ranking:
 
 | URL | Auth | Description |
 |-----|------|-------------|
-| `/dashboard` | admin | Real-time order backlog + earnings curves chart |
-| `/admin` | admin | Inject orders, configure game, view franchisees |
-| `/player` | — | Full game flow — register, claim, plan, result |
-| `/visualizer` | — | Canvas view of active cutting plans with animated laser |
+| `/dashboard` | admin | Event feed, earnings curves, session stats, leaderboard |
+| `/admin` | admin | Inject orders, configure game, manage franchisees |
+| `/player` | — | Full game flow — register, claim, plan, cutting visualizer, result |
+| `/visualizer` | admin | Canvas view of active cutting plans with animated laser |
 | `/docs` | — | Swagger UI — interactive API documentation |
 | `/openapi.yaml` | — | Raw OpenAPI spec |
 
@@ -293,6 +299,11 @@ Recalculated after every cut validation, based on cumulative earnings ranking:
 - The canvas renders the support with each piece type overlaid in a distinct color (green if valid, red if out of bounds).
 - The laser beam animates across all pieces for the duration of the cut. **The beam color reflects the franchisee's upgrade level** (blue = base, bronze, silver, gold).
 - Zoom in/out and fit controls. Updates live via SSE — no refresh needed.
+- Accessible to admins only (requires admin token).
+
+### `/player`
+
+The player page contains its own embedded cutting visualizer: when a cut is in progress, the canvas and animated laser beam appear directly in the player interface — no need to navigate away.
 
 ---
 

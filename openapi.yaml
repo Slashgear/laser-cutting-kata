@@ -489,6 +489,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Franchisee'
         '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
@@ -509,12 +510,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/UpgradeResponse'
         '400':
-          description: Already at max level or insufficient funds
+          description: Already at max level or insufficient funds.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
@@ -537,6 +539,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/HistoryEntry'
         '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
@@ -551,7 +554,7 @@ paths:
         - bearerAuth: []
       responses:
         '200':
-          description: Pending orders (premium orders only visible to premium franchisees)
+          description: Pending orders (premium orders only visible to premium franchisees).
           content:
             application/json:
               schema:
@@ -559,6 +562,15 @@ paths:
                 items:
                   $ref: '#/components/schemas/Order'
         '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: >
+            Rate limit exceeded — max 10 requests per 10 seconds per franchisee.
+            Subscribe to `GET /stream/orders` instead of polling this endpoint.
           content:
             application/json:
               schema:
@@ -591,18 +603,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClaimResponse'
         '400':
-          description: Franchisee already has an active order, or order not claimable
+          description: Franchisee already has an active order, or order is not in pending state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Premium order not accessible at current status
+          description: Premium order — franchisee does not have premium status.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
+          description: Order not found.
           content:
             application/json:
               schema:
@@ -621,18 +640,25 @@ paths:
             type: string
       responses:
         '200':
-          description: Claim cancelled, penalty applied
+          description: Claim cancelled, penalty applied.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CancelResponse'
         '400':
-          description: Order not owned by this franchisee, not cancellable, or cutting already started
+          description: Order not owned by this franchisee, not in claimed state, or cutting has already started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
+          description: Order not found.
           content:
             application/json:
               schema:
@@ -651,11 +677,13 @@ paths:
             type: string
       responses:
         '200':
+          description: Cutting plan for this order.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CuttingPlanResult'
         '404':
+          description: Order not found or no cutting plan submitted yet.
           content:
             application/json:
               schema:
@@ -686,12 +714,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuttingPlanResponse'
         '400':
-          description: Order not in claimed state, wrong owner, or missing/unknown piece IDs
+          description: Order not in claimed state, not owned by this franchisee, or missing/duplicate/unknown piece IDs in placements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid bearer token.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
+          description: Order not found.
           content:
             application/json:
               schema:
@@ -715,11 +750,17 @@ paths:
           description: Bearer token (alternative to Authorization header, required by EventSource).
       responses:
         '200':
-          description: Server-Sent Events stream
+          description: Server-Sent Events stream. First event is always `snapshot` with current pending orders.
           content:
             text/event-stream:
               schema:
                 type: string
+        '401':
+          description: Missing or invalid bearer token (Authorization header or `token` query param).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /stream/dashboard:
     get:
@@ -745,11 +786,13 @@ paths:
         - adminAuth: []
       responses:
         '200':
+          description: Current configuration.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminConfig'
         '401':
+          description: Missing or invalid admin token.
           content:
             application/json:
               schema:
@@ -768,11 +811,19 @@ paths:
               $ref: '#/components/schemas/AdminConfig'
       responses:
         '200':
+          description: Updated configuration.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminConfig'
+        '400':
+          description: Validation error — one or more fields are invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
+          description: Missing or invalid admin token.
           content:
             application/json:
               schema:
@@ -796,14 +847,21 @@ paths:
               minItems: 1
       responses:
         '201':
-          description: Orders created
+          description: Orders created.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Order'
+        '400':
+          description: Validation error — invalid order shape, missing fields, or piece dimensions are zero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
+          description: Missing or invalid admin token.
           content:
             application/json:
               schema:
@@ -818,11 +876,13 @@ paths:
         - adminAuth: []
       responses:
         '200':
+          description: Scheduler started (or already running).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SchedulerStatus'
         '401':
+          description: Missing or invalid admin token.
           content:
             application/json:
               schema:
@@ -837,11 +897,13 @@ paths:
         - adminAuth: []
       responses:
         '200':
+          description: Scheduler stopped (or was already stopped).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SchedulerStatus'
         '401':
+          description: Missing or invalid admin token.
           content:
             application/json:
               schema:
