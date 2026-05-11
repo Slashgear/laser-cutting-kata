@@ -144,6 +144,11 @@ export function franchiseeRoutes(db: Database) {
 
     if (!row) return c.json({ error: "Not found" }, 404);
 
+    const { laser_speed } = db
+      .query("SELECT laser_speed FROM admin_config WHERE id = 1")
+      .get() as { laser_speed: number };
+    const multiplier = upgradeMultiplier(row.laser_upgrade);
+
     return c.json({
       id: row.id,
       name: row.name,
@@ -151,7 +156,9 @@ export function franchiseeRoutes(db: Database) {
       totalEarnings: row.total_earnings / 100,
       currentOrderId: row.current_order_id,
       laserUpgrade: row.laser_upgrade,
-      laserMultiplier: upgradeMultiplier(row.laser_upgrade),
+      laserMultiplier: multiplier,
+      laserSpeed: laser_speed,
+      effectiveLaserSpeed: laser_speed * multiplier,
     });
   });
 

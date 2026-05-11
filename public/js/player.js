@@ -115,7 +115,10 @@ function renderProfile() {
     '$' + me.totalEarnings.toFixed(2);
   const upEl = document.getElementById('profile-upgrade');
   const lvl = me.laserUpgrade ?? 0;
-  upEl.textContent = lvl > 0 ? `${UPGRADE_NAMES[lvl]} ×${me.laserMultiplier}` : '⊙ Base laser';
+  const speedStr = me.effectiveLaserSpeed != null
+    ? ` — ${me.effectiveLaserSpeed} u/s`
+    : '';
+  upEl.textContent = (lvl > 0 ? `${UPGRADE_NAMES[lvl]} ×${me.laserMultiplier}` : '⊙ Base laser') + speedStr;
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────
@@ -161,11 +164,17 @@ function renderUpgrades() {
            </button>`
         : `<div style="font-size:0.72rem;color:#aaa">Unlock previous level first</div>`;
 
+    const baseSpeed = me.laserSpeed ?? null;
+    const absSpeed = baseSpeed != null
+      ? `<div style="font-size:0.75rem;color:#888;margin-bottom:6px">${baseSpeed * u.multiplier} u/s</div>`
+      : '';
+
     return `
       <div class="${cardClass}">
         <div class="upgrade-icon">${u.icon}</div>
         <div class="upgrade-name">${u.name}</div>
         <div class="upgrade-mult">×${u.multiplier} laser speed</div>
+        ${absSpeed}
         ${btn}
       </div>`;
   }).join('');

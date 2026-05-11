@@ -113,7 +113,7 @@ components:
 
     Franchisee:
       type: object
-      required: [id, name, status, totalEarnings, laserUpgrade, laserMultiplier]
+      required: [id, name, status, totalEarnings, laserUpgrade, laserMultiplier, laserSpeed, effectiveLaserSpeed]
       properties:
         id:
           type: string
@@ -132,6 +132,12 @@ components:
         laserMultiplier:
           type: number
           description: Effective speed multiplier for this franchisee's laser.
+        laserSpeed:
+          type: number
+          description: Base laser speed from server config (units/s).
+        effectiveLaserSpeed:
+          type: number
+          description: Actual laser speed for this franchisee — laserSpeed × laserMultiplier (units/s).
 
     HistoryEntry:
       type: object

@@ -299,6 +299,10 @@ export interface components {
             laserUpgrade: components["schemas"]["LaserUpgrade"];
             /** @description Effective speed multiplier for this franchisee's laser. */
             laserMultiplier: number;
+            /** @description Base laser speed from server config (units/s). */
+            laserSpeed: number;
+            /** @description Actual laser speed for this franchisee — laserSpeed × laserMultiplier (units/s). */
+            effectiveLaserSpeed: number;
         };
         HistoryEntry: {
             /** Format: uuid */
