@@ -77,6 +77,30 @@ const CSS = `
   .toast.success { border-color: #22c55e40; color: #22c55e; }
   .toast.error { border-color: #ef444440; color: #ef4444; }
 
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #111; border: 1px solid #333; border-radius: 8px;
+    padding: 24px 28px; max-width: 460px; width: 90%; font-size: 0.8rem;
+  }
+  .modal-title { font-size: 0.85rem; font-weight: bold; color: #fff; margin-bottom: 14px; }
+  .modal-body { color: #aaa; line-height: 1.6; margin-bottom: 20px; }
+  .modal-body strong { color: #fff; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .cat-normal { color: #888; }
+  .cat-premium { color: #facc15; }
+  .cat-low-cost { color: #38bdf8; }
+
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+  .filter-bar select {
+    background: #111; border: 1px solid #222; border-radius: 4px;
+    color: #e0e0e0; font-family: monospace; font-size: 0.75rem; padding: 5px 8px;
+  }
+  .filter-bar select:focus { outline: none; border-color: #444; }
+
   .config-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .sched-section { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
   #sched-status { font-size: 0.75rem; }
@@ -120,13 +144,14 @@ export function AdminView() {
       <div class="admin-wrap">
         <!-- Tabs -->
         <div class="tabs">
-          <button class="tab-btn active" onclick="switchTab('orders')">Orders</button>
+          <button class="tab-btn active" onclick="switchTab('inject')">Inject</button>
+          <button class="tab-btn" onclick="switchTab('orders')">Orders</button>
           <button class="tab-btn" onclick="switchTab('config')">Config</button>
           <button class="tab-btn" onclick="switchTab('franchisees')">Franchisees</button>
         </div>
 
-        <!-- Orders tab -->
-        <div class="tab-pane active" id="tab-orders">
+        <!-- Inject tab -->
+        <div class="tab-pane active" id="tab-inject">
           <div class="section-title">Phase 1 — Discovery</div>
           <div class="preset-grid" style="margin-bottom:24px">
             <button class="preset-card" onclick="runPreset('p1_warmup')">
@@ -248,6 +273,7 @@ export function AdminView() {
               <select id="f-category">
                 <option value="normal">normal</option>
                 <option value="premium">premium</option>
+                <option value="low-cost">low-cost</option>
               </select>
             </div>
             <div class="form-group">
@@ -294,6 +320,57 @@ export function AdminView() {
           <div class="form-actions">
             <button class="primary" onclick="submitOrder()">Inject order</button>
           </div>
+        </div>
+
+        <!-- Orders tab -->
+        <div class="tab-pane" id="tab-orders">
+          <div
+            class="section-title"
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"
+          >
+            All Orders
+            <button style="font-size:0.65rem;padding:3px 10px" onclick="loadOrdersList()">
+              ↺ Refresh
+            </button>
+          </div>
+          <div class="filter-bar">
+            <select id="ol-status" onchange="renderOrdersList()">
+              <option value="all">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="claimed">Claimed</option>
+              <option value="cutting">Cutting</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="ol-category" onchange="renderOrdersList()">
+              <option value="all">All categories</option>
+              <option value="normal">Normal</option>
+              <option value="premium">Premium</option>
+              <option value="low-cost">Low-cost</option>
+            </select>
+            <span id="ol-count" style="font-size:0.68rem;color:#444;margin-left:4px"></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Cat</th>
+                <th>Support</th>
+                <th>Density</th>
+                <th>Pieces</th>
+                <th>Err / Delay</th>
+                <th>Status</th>
+                <th>Claimed by</th>
+                <th>Deadline</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ol-tbody">
+              <tr>
+                <td colspan="10" style="color:#333;padding:16px;text-align:center">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <!-- Config tab -->
@@ -366,6 +443,15 @@ export function AdminView() {
       </div>
 
       <div class="toast" id="toast"></div>
+
+      <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-title" id="modal-title"></div>
+          <div class="modal-body" id="modal-body"></div>
+          <div class="modal-actions" id="modal-actions"></div>
+        </div>
+      </div>
+
       <script src="/js/admin.js"></script>
     `,
   });

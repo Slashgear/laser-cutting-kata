@@ -229,7 +229,16 @@ export function adminRoutes(db: Database) {
   app.get("/admin/orders", (c) => {
     const rows = db
       .query(
-        "SELECT id, category, support_w, support_h, unit, status, claimed_by, deadline, created_at FROM orders WHERE status IN ('pending','claimed','cutting') ORDER BY created_at DESC",
+        `SELECT o.id, o.category, o.support_w, o.support_h, o.unit, o.status,
+                o.claimed_by, o.deadline, o.created_at, o.error_penalty, o.delay_penalty,
+                COUNT(op.id) AS piece_types,
+                COALESCE(SUM(op.piece_w * op.piece_h * op.qty), 0) AS total_piece_area,
+                COALESCE(SUM(op.qty), 0) AS total_qty
+         FROM orders o
+         LEFT JOIN order_pieces op ON op.order_id = o.id
+         GROUP BY o.id
+         ORDER BY o.created_at DESC
+         LIMIT 200`,
       )
       .all() as Array<{
       id: string;
@@ -241,6 +250,11 @@ export function adminRoutes(db: Database) {
       claimed_by: string | null;
       deadline: number;
       created_at: number;
+      error_penalty: number;
+      delay_penalty: number;
+      piece_types: number;
+      total_piece_area: number;
+      total_qty: number;
     }>;
     return c.json(
       rows.map((r) => ({
@@ -252,6 +266,11 @@ export function adminRoutes(db: Database) {
         status: r.status,
         claimedBy: r.claimed_by,
         deadline: new Date(r.deadline).toISOString(),
+        errorPenalty: r.error_penalty / 100,
+        delayPenalty: r.delay_penalty / 100,
+        pieceTypes: r.piece_types,
+        totalQty: r.total_qty,
+        density: Math.round((r.total_piece_area / (r.support_w * r.support_h)) * 100),
       })),
     );
   });

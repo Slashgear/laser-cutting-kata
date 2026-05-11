@@ -23,15 +23,28 @@ function toast(msg, type = '') {
 
 function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach((b, i) => {
-    const tabs = ['orders', 'config', 'franchisees'];
+    const tabs = ['inject', 'orders', 'config', 'franchisees'];
     b.classList.toggle('active', tabs[i] === name);
   });
   document.querySelectorAll('.tab-pane').forEach(p => {
     p.classList.toggle('active', p.id === 'tab-' + name);
   });
-  if (name === 'orders') loadActiveOrders();
+  if (name === 'orders') loadOrdersList();
   if (name === 'config') loadConfig();
   if (name === 'franchisees') loadFranchisees();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+
+function openModal(title, bodyHtml, actionsHtml) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-actions').innerHTML = actionsHtml;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
 }
 
 // ── Order helpers ─────────────────────────────────────────────────────────────
@@ -378,10 +391,47 @@ const PRESETS = {
   tactical_traps:     () => tacticalTrapOrders(),
 };
 
-async function runPreset(name) {
+function runPreset(name) {
   const orders = PRESETS[name]?.();
   if (!orders) return;
-  await injectOrders(orders);
+  const label = document.querySelector(`[onclick="runPreset('${name}')"] .pc-label`)?.textContent ?? name;
+  const catCounts = orders.reduce((acc, o) => {
+    acc[o.category] = (acc[o.category] || 0) + 1;
+    return acc;
+  }, {});
+  const breakdown = Object.entries(catCounts)
+    .map(([cat, n]) => `<span class="cat-${cat}">${n} ${cat}</span>`)
+    .join(', ');
+  openModal(
+    `Inject: ${label}`,
+    `<p>About to inject <strong>${orders.length} order(s)</strong>:<br>${breakdown}</p>`,
+    `<button onclick="closeModal()">Cancel</button>
+     <button class="primary" onclick="confirmInject(${JSON.stringify(JSON.stringify(orders))})">Inject</button>`,
+  );
+}
+
+async function confirmInject(ordersJson) {
+  const orders = JSON.parse(ordersJson);
+  document.querySelector('#modal-actions .primary').textContent = 'Injecting…';
+  document.querySelector('#modal-actions .primary').disabled = true;
+  const res = await fetch('/admin/orders', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(orders),
+  });
+  if (res.ok) {
+    const created = await res.json();
+    document.getElementById('modal-body').innerHTML =
+      `<p style="color:#22c55e">✓ ${created.length} order(s) injected successfully.</p>`;
+    document.getElementById('modal-actions').innerHTML =
+      `<button class="primary" onclick="closeModal()">Close</button>`;
+  } else {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    document.getElementById('modal-body').innerHTML =
+      `<p style="color:#ef4444">Error: ${err.error ?? res.statusText}</p>`;
+    document.getElementById('modal-actions').innerHTML =
+      `<button onclick="closeModal()">Close</button>`;
+  }
 }
 
 async function injectOrders(orders) {
@@ -503,12 +553,78 @@ function copyText(text) {
   navigator.clipboard.writeText(text).then(() => toast('Copied!', 'success'));
 }
 
-// ── Active orders ─────────────────────────────────────────────────────────
+// ── Orders list (dedicated tab) ───────────────────────────────────────────────
+
+let _allOrders = [];
+
+async function loadOrdersList() {
+  const res = await fetch('/admin/orders', { headers: authHeaders() });
+  if (!res.ok) { toast('Failed to load orders', 'error'); return; }
+  _allOrders = await res.json();
+  renderOrdersList();
+}
+
+function renderOrdersList() {
+  const statusFilter = document.getElementById('ol-status')?.value ?? 'all';
+  const catFilter = document.getElementById('ol-category')?.value ?? 'all';
+
+  const list = _allOrders.filter(o =>
+    (statusFilter === 'all' || o.status === statusFilter) &&
+    (catFilter === 'all' || o.category === catFilter),
+  );
+
+  const countEl = document.getElementById('ol-count');
+  if (countEl) countEl.textContent = `${list.length} / ${_allOrders.length} orders`;
+
+  const tbody = document.getElementById('ol-tbody');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="color:#333;padding:16px;text-align:center">No orders match the current filters</td></tr>`;
+    return;
+  }
+
+  const fmtDl = iso => {
+    const d = new Date(iso);
+    const diff = Math.round((d - Date.now()) / 60000);
+    if (diff > 60) return `+${Math.round(diff / 60)}h`;
+    return diff > 0 ? `+${diff}m` : `${diff}m`;
+  };
+  const densityColor = d => d >= 90 ? '#ef4444' : d >= 70 ? '#fb923c' : d >= 50 ? '#facc15' : '#22c55e';
+  const catLabel = c => c === 'premium'
+    ? `<span class="tier-premium">${c}</span>`
+    : c === 'low-cost'
+      ? `<span style="color:#38bdf8">${c}</span>`
+      : c;
+
+  tbody.innerHTML = list.map(o => `
+    <tr>
+      <td style="font-size:0.63rem;color:#555;font-family:monospace" title="${o.id}">${o.id.slice(0, 8)}</td>
+      <td>${catLabel(o.category)}</td>
+      <td>${o.supportW}×${o.supportH}</td>
+      <td style="color:${densityColor(o.density)};font-weight:bold">${o.density}%</td>
+      <td>${o.pieceTypes} type${o.pieceTypes > 1 ? 's' : ''} / ${o.totalQty} pcs</td>
+      <td style="color:#888">${o.errorPenalty.toFixed(0)} / ${o.delayPenalty.toFixed(0)}</td>
+      <td class="st-${o.status}">${o.status}</td>
+      <td>${o.claimedBy ?? '—'}</td>
+      <td>${fmtDl(o.deadline)}</td>
+      <td>${o.status === 'pending'
+        ? `<button class="kick-btn" onclick="deleteOrderFromList('${o.id}')">✕</button>`
+        : ''}</td>
+    </tr>
+  `).join('');
+}
+
+async function deleteOrderFromList(id) {
+  const res = await fetch(`/admin/orders/${id}`, { method: 'DELETE', headers: authHeaders() });
+  if (res.ok) { toast('Order deleted', 'success'); loadOrdersList(); }
+  else { const e = await res.json().catch(() => ({})); toast(`Error: ${e.error ?? 'unknown'}`, 'error'); }
+}
+
+// ── Active orders (inject tab quick view) ─────────────────────────────────────
 
 async function loadActiveOrders() {
   const res = await fetch('/admin/orders', { headers: authHeaders() });
   if (!res.ok) { toast('Failed to load orders', 'error'); return; }
-  const list = await res.json();
+  const list = (await res.json()).filter(o => ['pending', 'claimed', 'cutting'].includes(o.status));
   const tbody = document.getElementById('ao-tbody');
   if (list.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:#333;padding:16px;text-align:center">No active orders</td></tr>';
