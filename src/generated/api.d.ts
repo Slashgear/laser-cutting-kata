@@ -4,1072 +4,1072 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health check */
-        get: operations["healthCheck"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/franchisees": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a new franchisee */
-        post: operations["registerFranchisee"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Health check */
+    get: operations["healthCheck"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/franchisees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get current franchisee profile */
-        get: operations["getMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Register a new franchisee */
+    post: operations["registerFranchisee"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/me/upgrade": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Purchase the next laser upgrade */
-        post: operations["buyUpgrade"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Get current franchisee profile */
+    get: operations["getMe"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/upgrade": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/me/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Order history for the authenticated franchisee */
-        get: operations["getHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Purchase the next laser upgrade */
+    post: operations["buyUpgrade"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List available orders for the authenticated franchisee */
-        get: operations["listOrders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Order history for the authenticated franchisee */
+    get: operations["getHistory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/orders/{id}/claim": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Claim an order */
-        post: operations["claimOrder"];
-        /** Cancel a claimed order (delay penalty applies) */
-        delete: operations["cancelClaim"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** List available orders for the authenticated franchisee */
+    get: operations["listOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/orders/{id}/cutting-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieve the cutting plan for an order (traceability) */
-        get: operations["getCuttingPlan"];
-        put?: never;
-        /** Submit a cutting plan for a claimed order */
-        post: operations["submitCuttingPlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Claim an order */
+    post: operations["claimOrder"];
+    /** Cancel a claimed order (delay penalty applies) */
+    delete: operations["cancelClaim"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{id}/cutting-plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/stream/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** SSE stream for franchisees — sends a snapshot event with current pending orders on connect, then order.new, status.changed and order.completed events in real time. */
-        get: operations["streamOrders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Retrieve the cutting plan for an order (traceability) */
+    get: operations["getCuttingPlan"];
+    put?: never;
+    /** Submit a cutting plan for a claimed order */
+    post: operations["submitCuttingPlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/stream/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/stream/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** SSE stream for the dashboard — sends a snapshot event with all active orders on connect, then all lifecycle events in real time. */
-        get: operations["streamDashboard"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** SSE stream for franchisees — sends a snapshot event with current pending orders on connect, then order.new, status.changed and order.completed events in real time. */
+    get: operations["streamOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/stream/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/admin/config": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get game configuration */
-        get: operations["getAdminConfig"];
-        /** Update game configuration */
-        put: operations["updateAdminConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** SSE stream for the dashboard — sends a snapshot event with all active orders on connect, then all lifecycle events in real time. */
+    get: operations["streamDashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/admin/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Manually inject one or more orders into the backlog */
-        post: operations["createAdminOrders"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Get game configuration */
+    get: operations["getAdminConfig"];
+    /** Update game configuration */
+    put: operations["updateAdminConfig"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/admin/scheduler/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start the automatic order scheduler */
-        post: operations["startScheduler"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Manually inject one or more orders into the backlog */
+    post: operations["createAdminOrders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/scheduler/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/admin/scheduler/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop the automatic order scheduler */
-        post: operations["stopScheduler"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Start the automatic order scheduler */
+    post: operations["startScheduler"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/scheduler/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    get?: never;
+    put?: never;
+    /** Stop the automatic order scheduler */
+    post: operations["stopScheduler"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /** @enum {string} */
-        OrderStatus: "pending" | "claimed" | "cutting" | "completed" | "cancelled";
-        /** @enum {string} */
-        FranchiseeStatus: "premium" | "normal" | "low-cost";
-        /** @enum {string} */
-        OrderCategory: "premium" | "normal" | "low-cost";
-        /** @enum {string} */
-        TransactionType: "gain" | "error_penalty" | "delay_penalty" | "upgrade";
-        /**
-         * @description 0=Base (×1.0), 1=Bronze (×1.5, $500), 2=Silver (×2.5, $2000), 3=Gold (×4.0, $5000)
-         * @enum {integer}
-         */
-        LaserUpgrade: 0 | 1 | 2 | 3;
-        Piece: {
-            /** Format: uuid */
-            id: string;
-            pieceW: number;
-            pieceH: number;
-            qty: number;
-            gainPerPiece: number;
-        };
-        Order: {
-            /** Format: uuid */
-            id: string;
-            category: components["schemas"]["OrderCategory"];
-            supportW: number;
-            supportH: number;
-            unit: string;
-            pieces: components["schemas"]["Piece"][];
-            /** Format: date-time */
-            deadline: string;
-            errorPenalty: number;
-            delayPenalty: number;
-            status: components["schemas"]["OrderStatus"];
-            claimedBy?: string | null;
-            /** Format: date-time */
-            cuttingEndsAt?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        Franchisee: {
-            id: string;
-            name: string;
-            status: components["schemas"]["FranchiseeStatus"];
-            totalEarnings: number;
-            /** Format: uuid */
-            currentOrderId?: string | null;
-            laserUpgrade: components["schemas"]["LaserUpgrade"];
-            /** @description Effective speed multiplier for this franchisee's laser. */
-            laserMultiplier: number;
-            /** @description Base laser speed from server config (units/s). */
-            laserSpeed: number;
-            /** @description Actual laser speed for this franchisee — laserSpeed × laserMultiplier (units/s). */
-            effectiveLaserSpeed: number;
-        };
-        HistoryEntry: {
-            /** Format: uuid */
-            orderId: string;
-            supportW: number;
-            supportH: number;
-            unit: string;
-            pieces: {
-                pieceW: number;
-                pieceH: number;
-                qty: number;
-                gainPerPiece: number;
-            }[];
-            /** @description Net financial result for this order (gain minus penalties). */
-            net: number;
-            /** @description True if at least one piece was placed out of bounds. */
-            hadError: boolean;
-            /** @description True if cutting finished after the order deadline. */
-            wasLate: boolean;
-            wasCancelled: boolean;
-            /** Format: date-time */
-            completedAt: string;
-        };
-        RegisterRequest: {
-            id: string;
-            name: string;
-        };
-        RegisterResponse: {
-            token: string;
-            franchisee: components["schemas"]["Franchisee"];
-        };
-        /** @description No fields required. The server computes the plan deadline from `claimTimeoutSecs` in admin config. */
-        ClaimRequest: Record<string, never>;
-        ClaimResponse: {
-            order: components["schemas"]["Order"];
-        };
-        Placement: {
-            /** Format: uuid */
-            pieceId: string;
-            /** @description Top-left corner X on the support. */
-            x: number;
-            /** @description Top-left corner Y on the support. */
-            y: number;
-            /**
-             * @description If true, swap piece width and height (90° rotation).
-             * @default false
-             */
-            flipped: boolean;
-        };
-        CuttingPlanRequest: {
-            /** @description One placement per piece type. Every piece in the order must be covered. */
-            placements: components["schemas"]["Placement"][];
-        };
-        CuttingPlanResponse: {
-            /** Format: date-time */
-            cuttingEndsAt: string;
-        };
-        CuttingPlanResult: {
-            /** Format: uuid */
-            orderId: string;
-            franchiseeId: string;
-            laserUpgrade: components["schemas"]["LaserUpgrade"];
-            /** Format: date-time */
-            submittedAt: string;
-            placements: {
-                /** Format: uuid */
-                pieceId: string;
-                x: number;
-                y: number;
-                /** @description Whether the piece was rotated 90°. */
-                flipped: boolean;
-                /** @description Effective width after optional flip. */
-                pieceW: number;
-                /** @description Effective height after optional flip. */
-                pieceH: number;
-            }[];
-        };
-        CancelResponse: {
-            penaltyApplied: number;
-            totalEarnings: number;
-        };
-        ValidationResult: {
-            /** Format: uuid */
-            orderId: string;
-            gain: number;
-            hadError: boolean;
-            wasLate: boolean;
-            newStatus: components["schemas"]["FranchiseeStatus"];
-            totalEarnings: number;
-            previousFranchisee?: {
-                id?: string;
-                name?: string;
-                totalEarnings?: number;
-            } | null;
-            nextFranchisee?: {
-                id?: string;
-                name?: string;
-                totalEarnings?: number;
-            } | null;
-        };
-        UpgradeInfo: {
-            level: number;
-            name: string;
-            multiplier: number;
-            price: number;
-        };
-        UpgradeResponse: {
-            laserUpgrade: components["schemas"]["LaserUpgrade"];
-            upgradeName: string;
-            laserMultiplier: number;
-            totalEarnings: number;
-            upgrades: components["schemas"]["UpgradeInfo"][];
-        };
-        PieceInput: {
-            pieceW: number;
-            pieceH: number;
-            qty: number;
-            gainPerPiece: number;
-        };
-        CreateOrderRequest: {
-            category: components["schemas"]["OrderCategory"];
-            supportW: number;
-            supportH: number;
-            unit: string;
-            pieces: components["schemas"]["PieceInput"][];
-            /** Format: date-time */
-            deadline: string;
-            errorPenalty: number;
-            delayPenalty: number;
-        };
-        AdminConfig: {
-            /** @description Units per second. Multiplied by franchisee's upgrade multiplier. */
-            laserSpeed: number;
-            /** @description Cron expression for order generation (e.g. "*\/30 * * * * *"). */
-            cronSchedule: string;
-            premiumPct: number;
-            lowcostPct: number;
-            orderVolumeMin: number;
-            orderVolumeMax: number;
-            /** @description Seconds after claiming before the plan submission deadline expires. */
-            claimTimeoutSecs: number;
-            readonly schedulerRunning?: boolean;
-        };
-        SchedulerStatus: {
-            running: boolean;
-        };
-        HealthResponse: {
-            /** @enum {string} */
-            status: "ok";
-            /** @description Server uptime in seconds. */
-            uptime: number;
-        };
-        Error: {
-            error: string;
-        };
+  schemas: {
+    /** @enum {string} */
+    OrderStatus: "pending" | "claimed" | "cutting" | "completed" | "cancelled";
+    /** @enum {string} */
+    FranchiseeStatus: "premium" | "normal" | "low-cost";
+    /** @enum {string} */
+    OrderCategory: "premium" | "normal" | "low-cost";
+    /** @enum {string} */
+    TransactionType: "gain" | "error_penalty" | "delay_penalty" | "upgrade";
+    /**
+     * @description 0=Base (×1.0), 1=Bronze (×1.5, $500), 2=Silver (×2.5, $2000), 3=Gold (×4.0, $5000)
+     * @enum {integer}
+     */
+    LaserUpgrade: 0 | 1 | 2 | 3;
+    Piece: {
+      /** Format: uuid */
+      id: string;
+      pieceW: number;
+      pieceH: number;
+      qty: number;
+      gainPerPiece: number;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    Order: {
+      /** Format: uuid */
+      id: string;
+      category: components["schemas"]["OrderCategory"];
+      supportW: number;
+      supportH: number;
+      unit: string;
+      pieces: components["schemas"]["Piece"][];
+      /** Format: date-time */
+      deadline: string;
+      errorPenalty: number;
+      delayPenalty: number;
+      status: components["schemas"]["OrderStatus"];
+      claimedBy?: string | null;
+      /** Format: date-time */
+      cuttingEndsAt?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    Franchisee: {
+      id: string;
+      name: string;
+      status: components["schemas"]["FranchiseeStatus"];
+      totalEarnings: number;
+      /** Format: uuid */
+      currentOrderId?: string | null;
+      laserUpgrade: components["schemas"]["LaserUpgrade"];
+      /** @description Effective speed multiplier for this franchisee's laser. */
+      laserMultiplier: number;
+      /** @description Base laser speed from server config (units/s). */
+      laserSpeed: number;
+      /** @description Actual laser speed for this franchisee — laserSpeed × laserMultiplier (units/s). */
+      effectiveLaserSpeed: number;
+    };
+    HistoryEntry: {
+      /** Format: uuid */
+      orderId: string;
+      supportW: number;
+      supportH: number;
+      unit: string;
+      pieces: {
+        pieceW: number;
+        pieceH: number;
+        qty: number;
+        gainPerPiece: number;
+      }[];
+      /** @description Net financial result for this order (gain minus penalties). */
+      net: number;
+      /** @description True if at least one piece was placed out of bounds. */
+      hadError: boolean;
+      /** @description True if cutting finished after the order deadline. */
+      wasLate: boolean;
+      wasCancelled: boolean;
+      /** Format: date-time */
+      completedAt: string;
+    };
+    RegisterRequest: {
+      id: string;
+      name: string;
+    };
+    RegisterResponse: {
+      token: string;
+      franchisee: components["schemas"]["Franchisee"];
+    };
+    /** @description No fields required. The server computes the plan deadline from `claimTimeoutSecs` in admin config. */
+    ClaimRequest: Record<string, never>;
+    ClaimResponse: {
+      order: components["schemas"]["Order"];
+    };
+    Placement: {
+      /** Format: uuid */
+      pieceId: string;
+      /** @description Top-left corner X on the support. */
+      x: number;
+      /** @description Top-left corner Y on the support. */
+      y: number;
+      /**
+       * @description If true, swap piece width and height (90° rotation).
+       * @default false
+       */
+      flipped: boolean;
+    };
+    CuttingPlanRequest: {
+      /** @description One placement per piece type. Every piece in the order must be covered. */
+      placements: components["schemas"]["Placement"][];
+    };
+    CuttingPlanResponse: {
+      /** Format: date-time */
+      cuttingEndsAt: string;
+    };
+    CuttingPlanResult: {
+      /** Format: uuid */
+      orderId: string;
+      franchiseeId: string;
+      laserUpgrade: components["schemas"]["LaserUpgrade"];
+      /** Format: date-time */
+      submittedAt: string;
+      placements: {
+        /** Format: uuid */
+        pieceId: string;
+        x: number;
+        y: number;
+        /** @description Whether the piece was rotated 90°. */
+        flipped: boolean;
+        /** @description Effective width after optional flip. */
+        pieceW: number;
+        /** @description Effective height after optional flip. */
+        pieceH: number;
+      }[];
+    };
+    CancelResponse: {
+      penaltyApplied: number;
+      totalEarnings: number;
+    };
+    ValidationResult: {
+      /** Format: uuid */
+      orderId: string;
+      gain: number;
+      hadError: boolean;
+      wasLate: boolean;
+      newStatus: components["schemas"]["FranchiseeStatus"];
+      totalEarnings: number;
+      previousFranchisee?: {
+        id?: string;
+        name?: string;
+        totalEarnings?: number;
+      } | null;
+      nextFranchisee?: {
+        id?: string;
+        name?: string;
+        totalEarnings?: number;
+      } | null;
+    };
+    UpgradeInfo: {
+      level: number;
+      name: string;
+      multiplier: number;
+      price: number;
+    };
+    UpgradeResponse: {
+      laserUpgrade: components["schemas"]["LaserUpgrade"];
+      upgradeName: string;
+      laserMultiplier: number;
+      totalEarnings: number;
+      upgrades: components["schemas"]["UpgradeInfo"][];
+    };
+    PieceInput: {
+      pieceW: number;
+      pieceH: number;
+      qty: number;
+      gainPerPiece: number;
+    };
+    CreateOrderRequest: {
+      category: components["schemas"]["OrderCategory"];
+      supportW: number;
+      supportH: number;
+      unit: string;
+      pieces: components["schemas"]["PieceInput"][];
+      /** Format: date-time */
+      deadline: string;
+      errorPenalty: number;
+      delayPenalty: number;
+    };
+    AdminConfig: {
+      /** @description Units per second. Multiplied by franchisee's upgrade multiplier. */
+      laserSpeed: number;
+      /** @description Cron expression for order generation (e.g. "*\/30 * * * * *"). */
+      cronSchedule: string;
+      premiumPct: number;
+      lowcostPct: number;
+      orderVolumeMin: number;
+      orderVolumeMax: number;
+      /** @description Seconds after claiming before the plan submission deadline expires. */
+      claimTimeoutSecs: number;
+      readonly schedulerRunning?: boolean;
+    };
+    SchedulerStatus: {
+      running: boolean;
+    };
+    HealthResponse: {
+      /** @enum {string} */
+      status: "ok";
+      /** @description Server uptime in seconds. */
+      uptime: number;
+    };
+    Error: {
+      error: string;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    healthCheck: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Server is running */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthResponse"];
-                };
-            };
-        };
+  healthCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    registerFranchisee: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Server is running */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"];
-            };
+        content: {
+          "application/json": components["schemas"]["HealthResponse"];
         };
-        responses: {
-            /** @description Franchisee registered */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterResponse"];
-                };
-            };
-            /** @description Franchisee ID already taken */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+      };
     };
-    getMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current franchisee */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Franchisee"];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  registerFranchisee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    buyUpgrade: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Upgrade purchased */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpgradeResponse"];
-                };
-            };
-            /** @description Already at max level or insufficient funds. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterRequest"];
+      };
     };
-    getHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Franchisee registered */
+      201: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description List of past orders (most recent first, limit 100) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HistoryEntry"][];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["RegisterResponse"];
         };
+      };
+      /** @description Franchisee ID already taken */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    listOrders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Pending orders. Premium orders visible to premium franchisees only; low-cost orders visible to low-cost franchisees only. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Order"][];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Rate limit exceeded — max 10 requests per 10 seconds per franchisee. Subscribe to `GET /stream/orders` instead of polling this endpoint. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  getMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    claimOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Current franchisee */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaimRequest"];
-            };
+        content: {
+          "application/json": components["schemas"]["Franchisee"];
         };
-        responses: {
-            /** @description Order claimed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaimResponse"];
-                };
-            };
-            /** @description Franchisee already has an active order, or order is not in pending state. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Order restricted by category — franchisee does not have the required status (premium or low-cost). */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    cancelClaim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Claim cancelled, penalty applied. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CancelResponse"];
-                };
-            };
-            /** @description Order not owned by this franchisee, not in claimed state, or cutting has already started. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  buyUpgrade: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    getCuttingPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Upgrade purchased */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Cutting plan for this order. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuttingPlanResult"];
-                };
-            };
-            /** @description Order not found or no cutting plan submitted yet. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["UpgradeResponse"];
         };
+      };
+      /** @description Already at max level or insufficient funds. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    submitCuttingPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CuttingPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description Cutting plan accepted, laser started */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuttingPlanResponse"];
-                };
-            };
-            /** @description Order not in claimed state, not owned by this franchisee, or missing/duplicate/unknown piece IDs in placements. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid bearer token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  getHistory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    streamOrders: {
-        parameters: {
-            query?: {
-                /** @description Bearer token (alternative to Authorization header, required by EventSource). */
-                token?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description List of past orders (most recent first, limit 100) */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Server-Sent Events stream. First event is always `snapshot` with current pending orders. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string;
-                };
-            };
-            /** @description Missing or invalid bearer token (Authorization header or `token` query param). */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["HistoryEntry"][];
         };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    streamDashboard: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Server-Sent Events stream */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string;
-                };
-            };
-        };
+  };
+  listOrders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    getAdminConfig: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Pending orders. Premium orders visible to premium franchisees only; low-cost orders visible to low-cost franchisees only. */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Current configuration. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminConfig"];
-                };
-            };
-            /** @description Missing or invalid admin token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Order"][];
         };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Rate limit exceeded — max 10 requests per 10 seconds per franchisee. Subscribe to `GET /stream/orders` instead of polling this endpoint. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    updateAdminConfig: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminConfig"];
-            };
-        };
-        responses: {
-            /** @description Updated configuration. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminConfig"];
-                };
-            };
-            /** @description Validation error — one or more fields are invalid. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid admin token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  claimOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
     };
-    createAdminOrders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateOrderRequest"][];
-            };
-        };
-        responses: {
-            /** @description Orders created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Order"][];
-                };
-            };
-            /** @description Validation error — invalid order shape, missing fields, or piece dimensions are zero. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Missing or invalid admin token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClaimRequest"];
+      };
     };
-    startScheduler: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Order claimed */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Scheduler started (or already running). */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchedulerStatus"];
-                };
-            };
-            /** @description Missing or invalid admin token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ClaimResponse"];
         };
+      };
+      /** @description Franchisee already has an active order, or order is not in pending state. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Order restricted by category — franchisee does not have the required status (premium or low-cost). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Order not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
-    stopScheduler: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Scheduler stopped (or was already stopped). */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchedulerStatus"];
-                };
-            };
-            /** @description Missing or invalid admin token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
+  };
+  cancelClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
     };
+    requestBody?: never;
+    responses: {
+      /** @description Claim cancelled, penalty applied. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CancelResponse"];
+        };
+      };
+      /** @description Order not owned by this franchisee, not in claimed state, or cutting has already started. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Order not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  getCuttingPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cutting plan for this order. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CuttingPlanResult"];
+        };
+      };
+      /** @description Order not found or no cutting plan submitted yet. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  submitCuttingPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CuttingPlanRequest"];
+      };
+    };
+    responses: {
+      /** @description Cutting plan accepted, laser started */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CuttingPlanResponse"];
+        };
+      };
+      /** @description Order not in claimed state, not owned by this franchisee, or missing/duplicate/unknown piece IDs in placements. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid bearer token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Order not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  streamOrders: {
+    parameters: {
+      query?: {
+        /** @description Bearer token (alternative to Authorization header, required by EventSource). */
+        token?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-Sent Events stream. First event is always `snapshot` with current pending orders. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      /** @description Missing or invalid bearer token (Authorization header or `token` query param). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  streamDashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-Sent Events stream */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+    };
+  };
+  getAdminConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current configuration. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminConfig"];
+        };
+      };
+      /** @description Missing or invalid admin token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  updateAdminConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminConfig"];
+      };
+    };
+    responses: {
+      /** @description Updated configuration. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminConfig"];
+        };
+      };
+      /** @description Validation error — one or more fields are invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid admin token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  createAdminOrders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOrderRequest"][];
+      };
+    };
+    responses: {
+      /** @description Orders created. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      /** @description Validation error — invalid order shape, missing fields, or piece dimensions are zero. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Missing or invalid admin token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  startScheduler: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Scheduler started (or already running). */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SchedulerStatus"];
+        };
+      };
+      /** @description Missing or invalid admin token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  stopScheduler: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Scheduler stopped (or was already stopped). */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SchedulerStatus"];
+        };
+      };
+      /** @description Missing or invalid admin token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
 }

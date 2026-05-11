@@ -523,20 +523,15 @@ describe("Cutting plan — schema rejection", () => {
 describe("Cutting completion — penalty application", () => {
   let db: ReturnType<typeof createInMemoryDb>;
   let app: ReturnType<typeof buildApp>;
-  let token: string;
-  let franchiseeId: string;
-
   beforeEach(async () => {
     db = createInMemoryDb();
     app = buildApp(db);
 
-    const r = await app.request("/franchisees", {
+    await app.request("/franchisees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: "p1", name: "Player 1" }),
     });
-    token = ((await r.json()) as { token: string }).token;
-    franchiseeId = "p1";
   });
 
   function earnings() {
@@ -907,7 +902,6 @@ describe("Cutting freeze", () => {
   });
 });
 
-
 // ─── Concurrency — claim race ─────────────────────────────────────────────────
 
 describe("Concurrency — simultaneous claims on the same order", () => {
@@ -955,7 +949,9 @@ describe("Concurrency — simultaneous claims on the same order", () => {
     expect(statuses.filter((s) => s === 200)).toHaveLength(1);
     expect(statuses.filter((s) => s !== 200)).toHaveLength(1);
 
-    const order = db.query("SELECT status, claimed_by FROM orders WHERE id = 'race-order'").get() as {
+    const order = db
+      .query("SELECT status, claimed_by FROM orders WHERE id = 'race-order'")
+      .get() as {
       status: string;
       claimed_by: string;
     };

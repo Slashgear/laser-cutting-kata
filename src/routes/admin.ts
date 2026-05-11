@@ -11,7 +11,7 @@ import {
   getScenarioStatus,
   isScenarioMode,
 } from "../scheduler/order-generator";
-import { fetchOrderById, mapManyOrders, type OrderRow } from "../db/mappers";
+import { fetchOrderById } from "../db/mappers";
 
 const configSchema = z.object({
   laserSpeed: z.number().positive(),

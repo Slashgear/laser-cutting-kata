@@ -13,13 +13,7 @@ import {
   clearAllTimers,
 } from "../domain/cutting-timer";
 import { emitToDashboards, emitToEligibleFranchisees, emitToFranchisee } from "../sse/broker";
-import {
-  type OrderRow,
-  type PieceRow,
-  fetchOrderById,
-  fetchPieces,
-  mapManyOrders,
-} from "../db/mappers";
+import { type OrderRow, fetchOrderById, fetchPieces, mapManyOrders } from "../db/mappers";
 import { upgradeMultiplier } from "../domain/upgrades";
 import { logger } from "../lib/logger";
 
