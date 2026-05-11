@@ -84,7 +84,11 @@ function injectOrder(
       ? (db.query("SELECT id FROM franchisees WHERE status = 'premium'").all() as Array<{
           id: string;
         }>)
-      : (db.query("SELECT id FROM franchisees").all() as Array<{ id: string }>)
+      : fields.category === "low-cost"
+        ? (db.query("SELECT id FROM franchisees WHERE status = 'low-cost'").all() as Array<{
+            id: string;
+          }>)
+        : (db.query("SELECT id FROM franchisees").all() as Array<{ id: string }>)
     ).map((f) => f.id),
   );
 

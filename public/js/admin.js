@@ -128,15 +128,254 @@ function easyBatch() {
   });
 }
 
+// Low-cost: easy but better gain — only for bottom-ranked players
+function lowCostOrder(phase) {
+  const supports = phase === 3
+    ? [[300, 300], [350, 300], [400, 350]]
+    : [[200, 200], [250, 200], [250, 250]];
+  const [supportW, supportH] = supports[randInt(0, supports.length - 1)];
+  const densityRange = phase === 3 ? [0.45, 0.55] : [0.30, 0.42];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(...densityRange);
+  const pieceW = randInt(Math.floor(supportW * 0.25), Math.floor(supportW * 0.45));
+  const pieceH = randInt(Math.floor(supportH * 0.25), Math.floor(supportH * 0.45));
+  const qty = Math.max(1, Math.round(targetArea / (pieceW * pieceH)));
+  const gainMult = phase === 3 ? 3.5 : 2.5;
+  return {
+    category: 'low-cost', supportW, supportH, unit: 'mm',
+    pieces: [{ pieceW, pieceH, qty, gainPerPiece: +rnd(3 * gainMult, 6 * gainMult).toFixed(2) }],
+    deadline: deadline(randInt(12, 20)),
+    errorPenalty: +rnd(2, 6).toFixed(2),
+    delayPenalty: +rnd(2, 5).toFixed(2),
+  };
+}
+
+// Challenge: 75–85% density, 2–4 piece types, tight deadline
+function challengeOrder() {
+  const supportW = [400, 500, 600][randInt(0, 2)];
+  const supportH = [400, 500][randInt(0, 1)];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(0.75, 0.85);
+
+  const pieces = [];
+  let usedArea = 0;
+  const count = randInt(2, 4);
+  for (let i = 0; i < count; i++) {
+    const isLast = i === count - 1;
+    const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.3, 0.55);
+    const pieceW = randInt(Math.floor(supportW * 0.12), Math.floor(supportW * 0.3));
+    const pieceH = randInt(Math.floor(supportH * 0.12), Math.floor(supportH * 0.3));
+    const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+    usedArea += qty * pieceW * pieceH;
+    pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(8, 20).toFixed(2) });
+  }
+
+  return {
+    category: 'normal', supportW, supportH, unit: 'mm',
+    pieces,
+    deadline: deadline(randInt(5, 8)),
+    errorPenalty: +rnd(20, 50).toFixed(2),
+    delayPenalty: +rnd(15, 35).toFixed(2),
+  };
+}
+
+// Geometric trap: min(pieceW, pieceH) > min(supportW, supportH)
+// → impossible to fit in any orientation, player MUST cancel
+function geometricTrapOrders() {
+  return Array.from({ length: 3 }, (_, i) => {
+    const supportW = randInt(250, 450);
+    const supportH = randInt(200, 350);
+    const minSupport = Math.min(supportW, supportH);
+
+    if (i < 2) {
+      // Type 1: single piece that can't fit even flipped
+      const pieceW = minSupport + randInt(20, 80);
+      const pieceH = minSupport + randInt(10, 50);
+      return {
+        category: 'premium', supportW, supportH, unit: 'mm',
+        pieces: [{ pieceW, pieceH, qty: 1, gainPerPiece: +rnd(80, 150).toFixed(2) }],
+        deadline: deadline(randInt(6, 10)),
+        errorPenalty: +rnd(40, 80).toFixed(2),
+        delayPenalty: +rnd(400, 700).toFixed(2),
+      };
+    } else {
+      // Type 2: total area > 100% of support (mathematically impossible)
+      const pieceW = Math.floor(supportW * 0.6);
+      const pieceH = Math.floor(supportH * 0.6);
+      return {
+        category: 'premium', supportW, supportH, unit: 'mm',
+        pieces: [{ pieceW, pieceH, qty: 3, gainPerPiece: +rnd(60, 120).toFixed(2) }],
+        deadline: deadline(randInt(6, 10)),
+        errorPenalty: +rnd(40, 80).toFixed(2),
+        delayPenalty: +rnd(400, 700).toFixed(2),
+      };
+    }
+  });
+}
+
+// Tactical trap: 92–97% density, theoretically solvable but very hard
+// High gain, but cancellation penalty is ruinous
+function tacticalTrapOrders() {
+  return Array.from({ length: 3 }, () => {
+    const supportW = [300, 400][randInt(0, 1)];
+    const supportH = [300, 400][randInt(0, 1)];
+    const supportArea = supportW * supportH;
+    const targetArea = supportArea * rnd(0.92, 0.97);
+
+    const pieces = [];
+    let usedArea = 0;
+    const count = randInt(3, 4);
+    for (let i = 0; i < count; i++) {
+      const isLast = i === count - 1;
+      const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.35, 0.5);
+      const pieceW = randInt(Math.floor(supportW * 0.15), Math.floor(supportW * 0.35));
+      const pieceH = randInt(Math.floor(supportH * 0.15), Math.floor(supportH * 0.35));
+      const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+      usedArea += qty * pieceW * pieceH;
+      pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(20, 50).toFixed(2) });
+    }
+
+    return {
+      category: 'premium', supportW, supportH, unit: 'mm',
+      pieces,
+      deadline: deadline(randInt(7, 12)),
+      errorPenalty: +rnd(40, 80).toFixed(2),
+      delayPenalty: +rnd(300, 600).toFixed(2),
+    };
+  });
+}
+
+// Phase 2 — medium standard orders: density 50–65%
+function phase2StandardOrder() {
+  const supportW = [250, 300, 400][randInt(0, 2)];
+  const supportH = [250, 300, 350][randInt(0, 2)];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(0.50, 0.65);
+  const count = randInt(1, 3);
+  const pieces = [];
+  let usedArea = 0;
+  for (let i = 0; i < count; i++) {
+    const isLast = i === count - 1;
+    const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.4, 0.65);
+    const pieceW = randInt(Math.floor(supportW * 0.18), Math.floor(supportW * 0.38));
+    const pieceH = randInt(Math.floor(supportH * 0.18), Math.floor(supportH * 0.38));
+    const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+    usedArea += qty * pieceW * pieceH;
+    pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(4, 12).toFixed(2) });
+  }
+  return {
+    category: 'normal', supportW, supportH, unit: 'mm',
+    pieces,
+    deadline: deadline(randInt(6, 10)),
+    errorPenalty: +rnd(8, 20).toFixed(2),
+    delayPenalty: +rnd(6, 15).toFixed(2),
+  };
+}
+
+// Phase 2 — first premium: density 60–75%, higher stakes
+function phase2PremiumOrder() {
+  const supportW = [400, 500][randInt(0, 1)];
+  const supportH = [350, 450][randInt(0, 1)];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(0.60, 0.75);
+  const count = randInt(2, 3);
+  const pieces = [];
+  let usedArea = 0;
+  for (let i = 0; i < count; i++) {
+    const isLast = i === count - 1;
+    const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.4, 0.6);
+    const pieceW = randInt(Math.floor(supportW * 0.15), Math.floor(supportW * 0.32));
+    const pieceH = randInt(Math.floor(supportH * 0.15), Math.floor(supportH * 0.32));
+    const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+    usedArea += qty * pieceW * pieceH;
+    pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(10, 25).toFixed(2) });
+  }
+  return {
+    category: 'premium', supportW, supportH, unit: 'mm',
+    pieces,
+    deadline: deadline(randInt(8, 12)),
+    errorPenalty: +rnd(20, 50).toFixed(2),
+    delayPenalty: +rnd(60, 150).toFixed(2),
+  };
+}
+
+// Phase 3 — medium-hard: density 80–90%
+function phase3MediumOrder() {
+  const supportW = [400, 500, 600][randInt(0, 2)];
+  const supportH = [400, 500][randInt(0, 1)];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(0.80, 0.90);
+  const count = randInt(3, 4);
+  const pieces = [];
+  let usedArea = 0;
+  for (let i = 0; i < count; i++) {
+    const isLast = i === count - 1;
+    const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.3, 0.5);
+    const pieceW = randInt(Math.floor(supportW * 0.12), Math.floor(supportW * 0.28));
+    const pieceH = randInt(Math.floor(supportH * 0.12), Math.floor(supportH * 0.28));
+    const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+    usedArea += qty * pieceW * pieceH;
+    pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(12, 30).toFixed(2) });
+  }
+  return {
+    category: 'normal', supportW, supportH, unit: 'mm',
+    pieces,
+    deadline: deadline(randInt(5, 8)),
+    errorPenalty: +rnd(25, 60).toFixed(2),
+    delayPenalty: +rnd(20, 45).toFixed(2),
+  };
+}
+
+// Phase 3 — hard premium: density 75–85%, ruinous cancel penalty
+function phase3PremiumOrder() {
+  const supportW = [500, 600][randInt(0, 1)];
+  const supportH = [450, 550][randInt(0, 1)];
+  const supportArea = supportW * supportH;
+  const targetArea = supportArea * rnd(0.75, 0.86);
+  const count = randInt(3, 5);
+  const pieces = [];
+  let usedArea = 0;
+  for (let i = 0; i < count; i++) {
+    const isLast = i === count - 1;
+    const share = isLast ? (targetArea - usedArea) : (targetArea - usedArea) * rnd(0.28, 0.45);
+    const pieceW = randInt(Math.floor(supportW * 0.12), Math.floor(supportW * 0.3));
+    const pieceH = randInt(Math.floor(supportH * 0.12), Math.floor(supportH * 0.3));
+    const qty = Math.max(1, Math.round(share / (pieceW * pieceH)));
+    usedArea += qty * pieceW * pieceH;
+    pieces.push({ pieceW, pieceH, qty, gainPerPiece: +rnd(25, 60).toFixed(2) });
+  }
+  return {
+    category: 'premium', supportW, supportH, unit: 'mm',
+    pieces,
+    deadline: deadline(randInt(7, 11)),
+    errorPenalty: +rnd(50, 100).toFixed(2),
+    delayPenalty: +rnd(200, 500).toFixed(2),
+  };
+}
+
 const PRESETS = {
-  easy10:   () => easyBatch(),
-  normal10: () => Array.from({ length: 10 }, () => normalOrder()),
-  premium5: () => Array.from({ length: 5 }, () => premiumOrder()),
-  bigbatch: () => [
+  // Phase 1
+  p1_warmup:          () => easyBatch(),
+  // Phase 2
+  p2_standard:        () => Array.from({ length: 5 }, () => phase2StandardOrder()),
+  p2_premium:         () => Array.from({ length: 3 }, () => phase2PremiumOrder()),
+  p2_lowcost:         () => Array.from({ length: 3 }, () => lowCostOrder(2)),
+  // Phase 3
+  p3_medium:          () => Array.from({ length: 5 }, () => phase3MediumOrder()),
+  p3_premium:         () => Array.from({ length: 3 }, () => phase3PremiumOrder()),
+  p3_lowcost:         () => Array.from({ length: 3 }, () => lowCostOrder(3)),
+  // Legacy / outils libres
+  easy10:             () => easyBatch(),
+  normal10:           () => Array.from({ length: 10 }, () => normalOrder()),
+  challenge5:         () => Array.from({ length: 5 }, () => challengeOrder()),
+  premium5:           () => Array.from({ length: 5 }, () => premiumOrder()),
+  bigbatch:           () => [
     ...Array.from({ length: 12 }, () => normalOrder()),
     ...Array.from({ length: 8 }, () => premiumOrder()),
   ],
-  traps: () => trapOrders(),
+  traps:              () => trapOrders(),
+  geo_traps:          () => geometricTrapOrders(),
+  tactical_traps:     () => tacticalTrapOrders(),
 };
 
 async function runPreset(name) {

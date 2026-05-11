@@ -127,31 +127,88 @@ export function AdminView() {
 
         <!-- Orders tab -->
         <div class="tab-pane active" id="tab-orders">
-          <h2>Quick Presets</h2>
-          <div class="preset-grid">
-            <button class="preset-card" onclick="runPreset('easy10')">
-              <div class="pc-label">10 Easy</div>
+          <div class="section-title">Phase 1 — Discovery</div>
+          <div class="preset-grid" style="margin-bottom:24px">
+            <button class="preset-card" onclick="runPreset('p1_warmup')">
+              <div class="pc-label">Warm-up ×10</div>
               <div class="pc-desc">
-                10 simple orders, 1 piece type, qty 1–2, low penalties, 15–30 min deadlines — ideal
-                for beginners
+                1 piece type, ~25% density, 15–30 min deadlines, low penalties.
+                Perfect for getting started with the API.
               </div>
             </button>
-            <button class="preset-card" onclick="runPreset('normal10')">
-              <div class="pc-label">10 Normal</div>
-              <div class="pc-desc">10 normal orders, realistic sizes, 5–10 min deadlines</div>
+          </div>
+
+          <div class="section-title">Phase 2 — Escalation</div>
+          <div class="preset-grid" style="margin-bottom:24px">
+            <button class="preset-card" onclick="runPreset('p2_standard')">
+              <div class="pc-label">Standard ×5</div>
+              <div class="pc-desc">
+                50–65% density, 1–3 piece types, 6–10 min deadlines.
+                Higher gains and penalties than phase 1.
+              </div>
             </button>
-            <button class="preset-card" onclick="runPreset('premium5')">
-              <div class="pc-label">5 Premium</div>
-              <div class="pc-desc">5 premium orders, high gain, longer deadlines</div>
+            <button class="preset-card" onclick="runPreset('p2_premium')">
+              <div class="pc-label">Premium ×3</div>
+              <div class="pc-desc">
+                First premium orders. 60–75% density, 2–3 piece types.
+                High cancellation penalty.
+              </div>
             </button>
-            <button class="preset-card" onclick="runPreset('bigbatch')">
-              <div class="pc-label">Mixed Batch ×20</div>
-              <div class="pc-desc">20 orders mixing normal and premium, varied difficulties</div>
+            <button class="preset-card" style="border-color:#164e63" onclick="runPreset('p2_lowcost')">
+              <div class="pc-label" style="color:#38bdf8">Low-cost ×3</div>
+              <div class="pc-desc">
+                Catch-up orders — easy placement but 2.5× normal gain.
+                Visible to bottom-ranked players only.
+              </div>
+            </button>
+          </div>
+
+          <div class="section-title">Phase 3 — Endgame</div>
+          <div class="preset-grid" style="margin-bottom:24px">
+            <button class="preset-card" onclick="runPreset('p3_medium')">
+              <div class="pc-label">Medium-hard ×5</div>
+              <div class="pc-desc">
+                80–90% density, 3–4 piece types. Requires a solid
+                placement algorithm.
+              </div>
+            </button>
+            <button class="preset-card" onclick="runPreset('p3_premium')">
+              <div class="pc-label">Premium hard ×3</div>
+              <div class="pc-desc">
+                75–85% density, 3–5 piece types, very high gain.
+                Cancellation penalty: 200–500.
+              </div>
+            </button>
+            <button class="preset-card" style="border-color:#164e63" onclick="runPreset('p3_lowcost')">
+              <div class="pc-label" style="color:#38bdf8">Low-cost ×3</div>
+              <div class="pc-desc">
+                Last-chance catch-up — 45–55% density, 3.5× normal gain.
+                Bottom players only.
+              </div>
+            </button>
+          </div>
+
+          <div class="section-title">Traps &amp; Free tools</div>
+          <div class="preset-grid" style="margin-bottom:24px">
+            <button class="preset-card trap" onclick="runPreset('geo_traps')">
+              <div class="pc-label">Geometric trap ×3</div>
+              <div class="pc-desc">
+                Pieces that cannot fit geometrically (too large even when flipped).
+                Attractive gain, ruinous cancellation penalty.
+              </div>
+            </button>
+            <button class="preset-card trap" onclick="runPreset('tactical_traps')">
+              <div class="pc-label">Tactical trap ×3</div>
+              <div class="pc-desc">
+                92–97% density premium — theoretically solvable.
+                Only the best algorithms win; everyone else cancels and loses big.
+              </div>
             </button>
             <button class="preset-card trap" onclick="runPreset('traps')">
-              <div class="pc-label">⚠ Trap Orders ×5</div>
+              <div class="pc-label">Chaos ×5</div>
               <div class="pc-desc">
-                Oversized pieces, negative gain, impossible deadlines, lethal penalties
+                Lethal penalties, impossible deadlines, negative gains.
+                Inject to cause havoc.
               </div>
             </button>
           </div>

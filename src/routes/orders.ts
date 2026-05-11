@@ -121,13 +121,21 @@ export function orderRoutes(db: Database) {
     const rows =
       franchisee.status === "premium"
         ? (db
-            .query("SELECT * FROM orders WHERE status = 'pending' ORDER BY created_at ASC")
-            .all() as OrderRow[])
-        : (db
             .query(
-              "SELECT * FROM orders WHERE status = 'pending' AND category = 'normal' ORDER BY created_at ASC",
+              "SELECT * FROM orders WHERE status = 'pending' AND category IN ('normal', 'premium') ORDER BY created_at ASC",
             )
-            .all() as OrderRow[]);
+            .all() as OrderRow[])
+        : franchisee.status === "low-cost"
+          ? (db
+              .query(
+                "SELECT * FROM orders WHERE status = 'pending' AND category IN ('normal', 'low-cost') ORDER BY created_at ASC",
+              )
+              .all() as OrderRow[])
+          : (db
+              .query(
+                "SELECT * FROM orders WHERE status = 'pending' AND category = 'normal' ORDER BY created_at ASC",
+              )
+              .all() as OrderRow[]);
 
     return c.json(mapManyOrders(db, rows));
   });
@@ -155,6 +163,9 @@ export function orderRoutes(db: Database) {
     }
     if (order.category === "premium" && freshFranchisee.status !== "premium") {
       return c.json({ error: "Premium orders are only accessible to premium franchisees" }, 403);
+    }
+    if (order.category === "low-cost" && freshFranchisee.status !== "low-cost") {
+      return c.json({ error: "Low-cost orders are only accessible to low-cost franchisees" }, 403);
     }
 
     const { claim_timeout_secs } = db
