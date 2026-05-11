@@ -31,8 +31,8 @@ The server starts on port `3000` by default. Set `PORT` to override.
 ### Docker
 
 ```bash
-docker build -t lazer-cutting-kata .
-docker run -p 3000:3000 -v lazer-data:/data lazer-cutting-kata
+docker build -t laser-cutting-kata .
+docker run -p 3000:3000 -v lazer-data:/data laser-cutting-kata
 ```
 
 The image uses a two-stage build: Bun compiles `index.ts` into a standalone binary (no Bun runtime needed at run time), then copies it alongside the static assets into a `debian:bookworm-slim` base.

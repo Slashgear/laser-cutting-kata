@@ -1,5 +1,5 @@
 {
-  "name": "lazer-cutting-kata",
+  "name": "laser-cutting-kata",
   "module": "index.ts",
   "type": "module",
   "devDependencies": {
