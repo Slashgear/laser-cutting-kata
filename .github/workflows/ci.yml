@@ -33,7 +33,7 @@ jobs:
         run: bun test
 
       - name: Build slides
-        run: bun run --filter slides build
+        run: cd slides && bun run build
 
   docker:
     name: Build & publish Docker image
