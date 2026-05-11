@@ -391,9 +391,12 @@ const PRESETS = {
   tactical_traps:     () => tacticalTrapOrders(),
 };
 
+let _pendingInjectOrders = null;
+
 function runPreset(name) {
   const orders = PRESETS[name]?.();
   if (!orders) return;
+  _pendingInjectOrders = orders;
   const label = document.querySelector(`[onclick="runPreset('${name}')"] .pc-label`)?.textContent ?? name;
   const catCounts = orders.reduce((acc, o) => {
     acc[o.category] = (acc[o.category] || 0) + 1;
@@ -406,12 +409,13 @@ function runPreset(name) {
     `Inject: ${label}`,
     `<p>About to inject <strong>${orders.length} order(s)</strong>:<br>${breakdown}</p>`,
     `<button onclick="closeModal()">Cancel</button>
-     <button class="primary" onclick="confirmInject(${JSON.stringify(JSON.stringify(orders))})">Inject</button>`,
+     <button class="primary" onclick="confirmInject()">Inject</button>`,
   );
 }
 
-async function confirmInject(ordersJson) {
-  const orders = JSON.parse(ordersJson);
+async function confirmInject() {
+  const orders = _pendingInjectOrders;
+  if (!orders) return;
   document.querySelector('#modal-actions .primary').textContent = 'Injecting…';
   document.querySelector('#modal-actions .primary').disabled = true;
   const res = await fetch('/admin/orders', {
