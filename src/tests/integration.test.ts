@@ -907,6 +907,147 @@ describe("Cutting freeze", () => {
   });
 });
 
+
+// ─── Concurrency — claim race ─────────────────────────────────────────────────
+
+describe("Concurrency — simultaneous claims on the same order", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let tokenA: string;
+  let tokenB: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const rA = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "teamA", name: "Team A" }),
+    });
+    tokenA = ((await rA.json()) as { token: string }).token;
+
+    const rB = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "teamB", name: "Team B" }),
+    });
+    tokenB = ((await rB.json()) as { token: string }).token;
+
+    insertOrder(db, "race-order", "normal");
+  });
+
+  it("only one player wins when both claim simultaneously", async () => {
+    const [resA, resB] = await Promise.all([
+      app.request("/orders/race-order/claim", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      }),
+      app.request("/orders/race-order/claim", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenB}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      }),
+    ]);
+
+    const statuses = [resA.status, resB.status];
+    expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+    expect(statuses.filter((s) => s !== 200)).toHaveLength(1);
+
+    const order = db.query("SELECT status, claimed_by FROM orders WHERE id = 'race-order'").get() as {
+      status: string;
+      claimed_by: string;
+    };
+    expect(order.status).toBe("claimed");
+    expect(["teamA", "teamB"]).toContain(order.claimed_by);
+  });
+
+  it("order is claimed by exactly one player — no double assignment", async () => {
+    await Promise.all([
+      app.request("/orders/race-order/claim", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      }),
+      app.request("/orders/race-order/claim", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenB}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      }),
+    ]);
+
+    const teamAOrder = db
+      .query("SELECT current_order_id FROM franchisees WHERE id = 'teamA'")
+      .get() as { current_order_id: string | null };
+    const teamBOrder = db
+      .query("SELECT current_order_id FROM franchisees WHERE id = 'teamB'")
+      .get() as { current_order_id: string | null };
+
+    const holders = [teamAOrder.current_order_id, teamBOrder.current_order_id].filter(Boolean);
+    expect(holders).toHaveLength(1);
+  });
+});
+
+// ─── Concurrency — plan submission race ───────────────────────────────────────
+
+describe("Concurrency — simultaneous plan submissions", () => {
+  let db: ReturnType<typeof createInMemoryDb>;
+  let app: ReturnType<typeof buildApp>;
+  let token: string;
+  let pieceId: string;
+
+  beforeEach(async () => {
+    db = createInMemoryDb();
+    app = buildApp(db);
+
+    const r = await app.request("/franchisees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "p1", name: "Player 1" }),
+    });
+    token = ((await r.json()) as { token: string }).token;
+    pieceId = insertOrder(db, "o1", "normal");
+
+    await app.request("/orders/o1/claim", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+  });
+
+  it("only one plan submission succeeds when sent simultaneously", async () => {
+    const plan = {
+      placements: [
+        { pieceId, x: 0, y: 0 },
+        { pieceId, x: 60, y: 0 },
+      ],
+    };
+
+    const [res1, res2] = await Promise.all([
+      app.request("/orders/o1/cutting-plan", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(plan),
+      }),
+      app.request("/orders/o1/cutting-plan", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(plan),
+      }),
+    ]);
+
+    const statuses = [res1.status, res2.status];
+    expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+    expect(statuses.filter((s) => s !== 200)).toHaveLength(1);
+
+    const plans = db
+      .query("SELECT COUNT(*) as count FROM cutting_plans WHERE order_id = 'o1'")
+      .get() as { count: number };
+    expect(plans.count).toBe(1);
+  });
+});
+
 // ─── Geometry domain ──────────────────────────────────────────────────────────
 
 describe("Geometry domain — validateRectangle", () => {

@@ -147,9 +147,6 @@ export function orderRoutes(db: Database) {
     } | null;
 
     if (!freshFranchisee) return c.json({ error: "Unauthorized" }, 401);
-    if (freshFranchisee.current_order_id) {
-      return c.json({ error: "You already have an active order" }, 400);
-    }
 
     const order = db.query("SELECT * FROM orders WHERE id = ?").get(orderId) as OrderRow | null;
     if (!order) return c.json({ error: "Order not found" }, 404);
@@ -164,11 +161,27 @@ export function orderRoutes(db: Database) {
       .query("SELECT claim_timeout_secs FROM admin_config WHERE id = 1")
       .get() as { claim_timeout_secs: number };
     const maxResponseTs = Date.now() + claim_timeout_secs * 1000;
-    db.run(
-      `UPDATE orders SET status = 'claimed', claimed_by = ?, max_response_ts = ? WHERE id = ?`,
+
+    // Atomic claim: both conditions in WHERE guard against concurrent claims.
+    // franchisee side: current_order_id IS NULL prevents double-claiming
+    // order side: status = 'pending' prevents two players taking the same order
+    const franchiseeUpdate = db.run(
+      "UPDATE franchisees SET current_order_id = ? WHERE id = ? AND current_order_id IS NULL",
+      [orderId, franchisee.id],
+    );
+    if (franchiseeUpdate.changes === 0) {
+      return c.json({ error: "You already have an active order" }, 400);
+    }
+
+    const orderUpdate = db.run(
+      `UPDATE orders SET status = 'claimed', claimed_by = ?, max_response_ts = ? WHERE id = ? AND status = 'pending'`,
       [franchisee.id, maxResponseTs, orderId],
     );
-    db.run("UPDATE franchisees SET current_order_id = ? WHERE id = ?", [orderId, franchisee.id]);
+    if (orderUpdate.changes === 0) {
+      // Order was claimed by another player between our read and write — roll back franchisee update
+      db.run("UPDATE franchisees SET current_order_id = NULL WHERE id = ?", [franchisee.id]);
+      return c.json({ error: "Order is no longer available" }, 409);
+    }
 
     schedulePlanSubmissionDeadline(orderId, maxResponseTs, () => {
       const stillClaimed = db
@@ -292,10 +305,13 @@ export function orderRoutes(db: Database) {
 
     clearPlanSubmissionTimer(orderId);
 
-    db.run(`UPDATE orders SET status = 'cutting', cutting_ends_at = ? WHERE id = ?`, [
-      cuttingEndsAt,
-      orderId,
-    ]);
+    const planUpdate = db.run(
+      `UPDATE orders SET status = 'cutting', cutting_ends_at = ? WHERE id = ? AND status = 'claimed' AND claimed_by = ?`,
+      [cuttingEndsAt, orderId, franchisee.id],
+    );
+    if (planUpdate.changes === 0) {
+      return c.json({ error: "Order is no longer available" }, 409);
+    }
     db.run(`INSERT INTO cutting_plans (order_id, franchisee_id, submitted_at) VALUES (?, ?, ?)`, [
       orderId,
       franchisee.id,
