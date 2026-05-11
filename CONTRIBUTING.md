@@ -68,7 +68,21 @@ public/
 │   ├── admin.js              # Admin UI (presets, config, franchisees)
 │   └── visualizer.js         # Visualizer UI (canvas + laser animation)
 └── favicon.ico
+slides/
+├── slides.md                 # Slidev deck (game rules, API walkthrough, schedule)
+├── setup/main.ts             # Injects $env global (baseUrl, startTime, endTime)
+├── .env.example              # Template — copy to .env and fill in before presenting
+└── package.json              # @slidev/cli — run independently of the main project
 ```
+
+### Running the slides
+
+```bash
+cp slides/.env.example slides/.env   # configure VITE_BASE_URL / VITE_START_TIME / VITE_END_TIME
+cd slides && bun install && bun run dev
+```
+
+The deck is served on `http://localhost:3030`. It has its own `package.json` and is built/run independently of the main Bun project.
 
 ## Database schema
 

@@ -150,6 +150,31 @@ Live admin view (requires admin token). Shows:
 - **Session stats** — total orders validated/cancelled, orders with errors, pieces cut
 - **Leaderboard** — franchisees ranked by cumulative earnings with tier badges
 
+### 7. Run the intro presentation (optional)
+
+The `slides/` directory contains a [Slidev](https://sli.dev) deck for the kata kickoff — game rules, API walkthrough, scoring, and session schedule.
+
+```bash
+cp slides/.env.example slides/.env
+# edit slides/.env: set VITE_BASE_URL, VITE_START_TIME, VITE_END_TIME
+cd slides && bun install && bun run dev
+```
+
+The deck is served on `http://localhost:3030` with hot reload.
+
+| Variable | Example | Description |
+|----------|---------|-------------|
+| `VITE_BASE_URL` | `http://192.168.1.100:3000` | Game server URL shown on every URL slide |
+| `VITE_START_TIME` | `14:00` | Session start time shown on intro and timeline |
+| `VITE_END_TIME` | `17:00` | Session end time |
+
+To build a static export for offline use:
+
+```bash
+bun run build    # → dist/
+bun run export   # → PDF
+```
+
 ---
 
 ## Player guide

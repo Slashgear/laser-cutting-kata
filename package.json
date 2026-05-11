@@ -21,6 +21,7 @@
     "fmt": "oxfmt src",
     "fmt:check": "oxfmt --check src"
   },
+  "workspaces": ["slides"],
   "peerDependencies": {
     "typescript": "^5.0.0"
   },

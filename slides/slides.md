@@ -9,6 +9,7 @@ background: "#0a0a0a"
 class: "text-white"
 fonts:
   mono: "JetBrains Mono"
+controls: false
 ---
 
 <h1 style="color:#f97316;font-size:3rem">⚡ Laser Cutting Kata</h1>
@@ -25,6 +26,42 @@ fonts:
 layout: default
 ---
 
+# 🏭 The big picture
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:1.5rem">
+
+<div>
+
+**The server** continuously publishes **cutting orders**.
+
+Each order contains:
+- a **support board** (width × height)
+- a list of **pieces** to cut from it
+- a **deadline** and **penalties**
+
+</div>
+
+<div>
+
+**Your program** must:
+1. Spot an interesting order
+2. Claim it before anyone else
+3. Compute where to place every piece
+4. Submit the cutting plan in time
+5. Collect the earnings
+
+</div>
+
+</div>
+
+<div style="margin-top:2rem;padding:0.8rem;background:#111;border:1px solid #f97316;border-radius:6px;font-size:0.95rem">
+🏆 All teams share the same server — it's a live competition. Every second counts.
+</div>
+
+---
+layout: default
+---
+
 # 🏭 The game
 
 You run a **laser cutting franchise**.
@@ -33,15 +70,11 @@ The server continuously publishes **orders** — each order describes a **suppor
 
 Your program must:
 
-<v-clicks>
-
 - 📋 **List** available orders
 - ✋ **Claim** one order at a time
 - 📐 **Submit a cutting plan** — the coordinates of every piece on the support
 - 💰 **Collect** your earnings (and avoid penalties)
 - 🏆 **Climb** the leaderboard
-
-</v-clicks>
 
 ---
 layout: default
@@ -51,7 +84,11 @@ layout: default
 
 **Base URL:** <code style="color:#f97316">{{ $env.baseUrl }}</code>
 
-**1. Register**
+**Option A — Web interface (quickest start)**
+
+Open <code style="color:#f97316">{{ $env.baseUrl }}/player</code> in your browser — register your team, browse orders, and submit plans visually.
+
+**Option B — HTTP API**
 
 ```http
 POST /franchisees
@@ -60,9 +97,7 @@ Content-Type: application/json
 { "id": "my-team", "name": "The Cutters" }
 ```
 
-→ You receive a `token`. **Keep it safe.**
-
-**2. Authenticate every request**
+→ You receive a `token`. Use it on every request:
 
 ```http
 Authorization: Bearer <your-token>
@@ -93,14 +128,10 @@ layout: default
 }
 ```
 
-<v-clicks>
-
 - `supportW × supportH` → the available cutting surface
 - `qty` copies of each piece must be placed
 - `gainPerPiece` → earnings per correctly placed piece
 - `errorPenalty` / `delayPenalty` → the two penalties
-
-</v-clicks>
 
 ---
 layout: default
@@ -121,48 +152,11 @@ POST /orders/{id}/cutting-plan
 }
 ```
 
-<v-clicks>
-
 **Rules:**
 - ✅ `x ≥ 0`, `y ≥ 0`
 - ✅ `x + w ≤ supportW` and `y + h ≤ supportH`
 - ✅ No two pieces may overlap
 - 🔄 `flipped: true` → width and height are swapped
-
-</v-clicks>
-
----
-layout: two-cols
----
-
-# ⏱ Cutting time
-
-The laser traces the full perimeter of each piece.
-
-$$t = \frac{\sum qty_i \times 2 \times (w_i + h_i)}{v_{laser}}$$
-
-<br>
-
-**Example:** 3 pieces 80×60, laser speed 10 u/s
-
-$$t = \frac{3 \times 2 \times (80+60)}{10} = 84\text{s}$$
-
-::right::
-
-<br><br>
-
-**Your effective laser speed:**
-
-`v = laser_speed × your_multiplier`
-
-| Level  | Multiplier |
-|--------|-----------|
-| Base   | ×1        |
-| Bronze | ×1.5      |
-| Silver | ×2.5      |
-| Gold   | ×4        |
-
-> Faster laser = more orders per hour 🚀
 
 ---
 layout: default
@@ -170,14 +164,11 @@ layout: default
 
 # 💰 Earnings & penalties
 
-$$gain = \sum qty_i \times gainPerPiece_i \;-\; errorPenalty \;-\; delayPenalty$$
+Each piece placed correctly earns you `gainPerPiece`.
 
-<v-clicks>
+**`errorPenalty`** — deducted if any piece exceeds the support bounds
 
-**`errorPenalty`** — deducted if any piece exceeds the support bounds **at validation time**
-(the server re-checks at the end, even if your submission was accepted)
-
-**`delayPenalty`** — deducted if cutting finishes **after the deadline**
+**`delayPenalty`** — deducted if cutting finishes after the deadline
 
 **`delayPenalty`** — also deducted if you **cancel** an order you already claimed
 
@@ -185,8 +176,6 @@ $$gain = \sum qty_i \times gainPerPiece_i \;-\; errorPenalty \;-\; delayPenalty$
 ⚠️ <strong>Premium traps</strong> — very attractive gain, but cancellation penalty is <em>ruinous</em>.
 Only claim if you're confident you can fit all the pieces.
 </div>
-
-</v-clicks>
 
 ---
 layout: default
@@ -236,8 +225,6 @@ layout: default
 
 # 💡 Practical tips
 
-<v-clicks>
-
 **Use the SSE stream** instead of polling `GET /orders`
 
 ```http
@@ -253,7 +240,10 @@ Authorization: Bearer <token>
 
 **Watch out for impossible orders** — if total piece area > support area, it's a trap. Cancelling costs you the `delayPenalty`.
 
-</v-clicks>
+**Generate your HTTP client** from the OpenAPI spec — most languages have a generator:
+<code style="color:#f97316">{{ $env.baseUrl }}/openapi.yaml</code>
+
+`openapi-generator`, `oapi-codegen` (Go), `progenitor` (Rust), `kiota` (TS/PHP/…)
 
 ---
 layout: default
@@ -269,13 +259,13 @@ layout: default
   <span style="color:#aaa;font-size:0.85rem">Easy orders, 1 piece type, low density. Get familiar with the API.</span>
 </div>
 
-<div style="color:#f97316;font-weight:bold">+20 min</div>
+<div style="color:#f97316;font-weight:bold">{{ $env.phase2Time }}</div>
 <div>
   <strong>Phase 2 — Escalation</strong><br>
   <span style="color:#aaa;font-size:0.85rem">50–75% density, first premium and low-cost orders. Time to optimise your placement.</span>
 </div>
 
-<div style="color:#f97316;font-weight:bold">+40 min</div>
+<div style="color:#f97316;font-weight:bold">{{ $env.phase3Time }}</div>
 <div>
   <strong>Phase 3 — Endgame</strong><br>
   <span style="color:#aaa;font-size:0.85rem">80–97% density, hard orders only. A solid algorithm is required.</span>
@@ -304,7 +294,7 @@ class: "text-white text-center"
 </div>
 
 <div style="font-size:1rem;color:#aaa;margin-bottom:2rem">
-  API docs: <code style="color:#888">{{ $env.baseUrl }}/docs</code>
+  Player UI: <code style="color:#888">{{ $env.baseUrl }}/player</code> &nbsp;·&nbsp; API docs: <code style="color:#888">{{ $env.baseUrl }}/docs</code>
 </div>
 
 ```http

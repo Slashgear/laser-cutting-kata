@@ -32,6 +32,9 @@ jobs:
       - name: Test
         run: bun test
 
+      - name: Build slides
+        run: bun run --filter slides build
+
   docker:
     name: Build & publish Docker image
     runs-on: ubuntu-latest
