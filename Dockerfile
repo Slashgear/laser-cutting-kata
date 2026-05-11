@@ -2,6 +2,7 @@ FROM oven/bun:1 AS builder
 WORKDIR /app
 
 COPY package.json bun.lockb ./
+COPY slides/package.json ./slides/package.json
 RUN bun install --frozen-lockfile
 
 COPY . .
