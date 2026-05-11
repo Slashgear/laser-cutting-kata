@@ -16,7 +16,7 @@ bun run dev        # starts the server with hot reload on :3000
 
 ```bash
 docker build -t laser-cutting-kata .
-docker run -p 3000:3000 -v lazer-data:/data laser-cutting-kata
+docker run -p 3000:3000 -v laser-data:/data laser-cutting-kata
 ```
 
 The `Dockerfile` uses a two-stage build:
