@@ -33,7 +33,7 @@ const pieceSchema = z.object({
 const createOrdersSchema = z
   .array(
     z.object({
-      category: z.enum(["premium", "normal"]),
+      category: z.enum(["premium", "normal", "low-cost"]),
       supportW: z.number().positive(),
       supportH: z.number().positive(),
       unit: z.string().min(1),
@@ -182,7 +182,13 @@ export function adminRoutes(db: Database) {
           ? (db.query("SELECT id FROM franchisees WHERE status = 'premium'").all() as Array<{
               id: string;
             }>)
-          : (db.query("SELECT id FROM franchisees").all() as Array<{ id: string }>)
+          : order.category === "low-cost"
+            ? (db.query("SELECT id FROM franchisees WHERE status = 'low-cost'").all() as Array<{
+                id: string;
+              }>)
+            : (db.query("SELECT id FROM franchisees WHERE status != 'low-cost'").all() as Array<{
+                id: string;
+              }>)
         ).map((f) => f.id),
       );
       emitToEligibleFranchisees({ type: "order.new", payload: mapped }, eligibleIds);
@@ -318,6 +324,15 @@ export function adminRoutes(db: Database) {
       }
     }
 
+    // Clear claimed_by on any remaining orders (completed/cancelled) referencing this franchisee
+    db.run("UPDATE orders SET claimed_by = NULL WHERE claimed_by = ?", [franchiseeId]);
+    // Delete cutting plan placements before cutting plans (FK order_id → cutting_plans)
+    db.run(
+      "DELETE FROM cutting_plan_placements WHERE order_id IN (SELECT order_id FROM cutting_plans WHERE franchisee_id = ?)",
+      [franchiseeId],
+    );
+    db.run("DELETE FROM cutting_plans WHERE franchisee_id = ?", [franchiseeId]);
+    db.run("DELETE FROM transactions WHERE franchisee_id = ?", [franchiseeId]);
     db.run("DELETE FROM franchisees WHERE id = ?", [franchiseeId]);
     return c.json({ ok: true });
   });
