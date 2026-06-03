@@ -223,32 +223,6 @@ Your status updates automatically after every validation based on your rank.
 layout: default
 ---
 
-# 💡 Practical tips
-
-**Use the SSE stream** instead of polling `GET /orders`
-
-```http
-GET /stream/orders          ← new orders pushed in real time
-Authorization: Bearer <token>
-```
-
-**Calculate before claiming** — you have a limited window to submit your plan after claiming. Miss it and the order is cancelled: you pay the penalty.
-
-**Invest in your laser** — `POST /me/upgrade` for ×1.5 → ×2.5 → ×4. Pays off quickly on large orders.
-
-**Check `GET /me`** — `effectiveLaserSpeed` gives you your exact current speed to use in time calculations.
-
-**Watch out for impossible orders** — if total piece area > support area, it's a trap. Cancelling costs you the `delayPenalty`.
-
-**Generate your HTTP client** from the OpenAPI spec — most languages have a generator:
-<code style="color:#f97316">{{ $env.baseUrl }}/openapi.yaml</code>
-
-`openapi-generator`, `oapi-codegen` (Go), `progenitor` (Rust), `kiota` (TS/PHP/…)
-
----
-layout: default
----
-
 # 📅 Session schedule
 
 <div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1.5rem;align-items:start;margin-top:1rem">
@@ -297,12 +271,7 @@ class: "text-white text-center"
   Player UI: <code style="color:#888">{{ $env.baseUrl }}/player</code> &nbsp;·&nbsp; API docs: <code style="color:#888">{{ $env.baseUrl }}/docs</code>
 </div>
 
-```http
-POST {{ $env.baseUrl }}/franchisees
-Content-Type: application/json
-
-{ "id": "my-team", "name": "My Team" }
-```
+Fetch starter if you want `https://github.com/Slashgear/laser-cutting-starter`
 
 <div style="margin-top:2rem;color:#555;font-size:0.85rem">
   {{ $env.startTime }} → {{ $env.endTime }}
