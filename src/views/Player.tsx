@@ -253,48 +253,40 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
     headExtra: HLJS_HEAD,
     children: html`
       <!-- Profile bar -->
-      <div id="profile-bar" style="display:none">
+      <div id="profile-bar" style="display: none">
         <span id="profile-name"></span>
         <span id="profile-tier" class="tier-badge"></span>
-        <span id="profile-upgrade" style="font-size:0.72rem;color:#888"></span>
+        <span id="profile-upgrade" style="font-size: 0.72rem; color: #888"></span>
         <span id="profile-earnings"></span>
-        <button class="btn-secondary btn-small" style="margin-left:auto" onclick="logout()">
+        <button class="btn-secondary btn-small" style="margin-left: auto" onclick="logout()">
           Log out
         </button>
       </div>
 
       <!-- Token strip (always visible when logged in) -->
-      <div id="token-strip" style="display:none">
+      <div id="token-strip" style="display: none">
         <span>API token</span>
         <code id="current-token"></code>
         <button class="btn-secondary btn-small" onclick="copyCurrentToken()">Copy</button>
       </div>
 
       <!-- Tab bar -->
-      <div id="player-tabs" style="display:none">
-        <button class="player-tab active" data-tab="orders" onclick="switchTab('orders')">
-          Orders
-        </button>
+      <div id="player-tabs" style="display: none">
+        <button class="player-tab active" data-tab="orders" onclick="switchTab('orders')">Orders</button>
         <button class="player-tab" data-tab="upgrades" onclick="switchTab('upgrades')">
           &#9651; Upgrades
         </button>
-<button class="player-tab" data-tab="history" onclick="switchTab('history')">
-          My History
-        </button>
-        <button class="player-tab" data-tab="client" onclick="switchTab('client')">
-          Client Setup
-        </button>
+        <button class="player-tab" data-tab="history" onclick="switchTab('history')">My History</button>
+        <button class="player-tab" data-tab="client" onclick="switchTab('client')">Client Setup</button>
       </div>
 
       <!-- ── LOGIN ─────────────────────────────────────────── -->
       <div id="page-login" class="page active">
-        <div style="max-width:400px;margin:60px auto">
+        <div style="max-width: 400px; margin: 60px auto">
           <div class="card">
             <h2>Join the game</h2>
-            <div style="display:flex;gap:8px;margin-bottom:20px">
-              <button class="btn-primary btn-small" onclick="showAuthTab('register')">
-                Register
-              </button>
+            <div style="display: flex; gap: 8px; margin-bottom: 20px">
+              <button class="btn-primary btn-small" onclick="showAuthTab('register')">Register</button>
               <button class="btn-secondary btn-small" onclick="showAuthTab('login')">
                 I have a token
               </button>
@@ -307,7 +299,7 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
               <button class="btn-primary" onclick="register()">Register</button>
               <div id="reg-error" class="error-msg"></div>
             </div>
-            <div id="tab-login" style="display:none">
+            <div id="tab-login" style="display: none">
               <label>Bearer token</label>
               <input id="login-token" type="text" placeholder="paste your token here" />
               <button class="btn-primary" onclick="loginWithToken()">Connect</button>
@@ -318,10 +310,10 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       </div>
 
       <!-- ── TOKEN REVEAL (once after registration) ─────────── -->
-      <div id="token-reveal" style="display:none">
-        <div class="card" style="width:460px;max-width:90vw">
-          <h2 style="color:#dc2626;margin-bottom:6px">&#9888; Save your token now</h2>
-          <p style="font-size:0.85rem;color:#555;margin-bottom:4px">
+      <div id="token-reveal" style="display: none">
+        <div class="card" style="width: 460px; max-width: 90vw">
+          <h2 style="color: #dc2626; margin-bottom: 6px">&#9888; Save your token now</h2>
+          <p style="font-size: 0.85rem; color: #555; margin-bottom: 4px">
             This is the only way to reconnect. It will not be shown again.
           </p>
           <div class="token-box">
@@ -330,7 +322,7 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
               Copy
             </button>
           </div>
-          <button class="btn-primary" style="width:100%" onclick="dismissTokenReveal()">
+          <button class="btn-primary" style="width: 100%" onclick="dismissTokenReveal()">
             I've saved it — enter the game
           </button>
         </div>
@@ -340,13 +332,18 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <div id="page-orders" class="page">
         <div class="card">
           <div
-            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-bottom: 16px;
+            "
           >
-            <h2 style="margin:0">Available Orders <span class="live-dot"></span></h2>
-            <span id="orders-count" style="font-size:0.78rem;color:#888"></span>
+            <h2 style="margin: 0">Available Orders <span class="live-dot"></span></h2>
+            <span id="orders-count" style="font-size: 0.78rem; color: #888"></span>
           </div>
           <div id="no-orders">No orders available right now. Waiting…</div>
-          <table id="orders-table" style="display:none">
+          <table id="orders-table" style="display: none">
             <thead>
               <tr>
                 <th>Category</th>
@@ -367,15 +364,30 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <!-- ── CLAIM MODAL ────────────────────────────────────── -->
       <div
         id="claim-modal"
-        style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center"
+        style="
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: 100;
+          align-items: center;
+          justify-content: center;
+        "
       >
-        <div class="card" style="width:420px">
+        <div class="card" style="width: 420px">
           <h3>Claim order</h3>
           <div
             id="claim-order-info"
-            style="background:#f5f5f5;padding:10px;border-radius:6px;font-size:0.78rem;margin-bottom:16px;color:#555"
+            style="
+              background: #f5f5f5;
+              padding: 10px;
+              border-radius: 6px;
+              font-size: 0.78rem;
+              margin-bottom: 16px;
+              color: #555;
+            "
           ></div>
-          <div style="display:flex;gap:8px;margin-top:4px">
+          <div style="display: flex; gap: 8px; margin-top: 4px">
             <button class="btn-primary" onclick="confirmClaim()">Confirm claim</button>
             <button class="btn-secondary" onclick="closeClaim()">Cancel</button>
           </div>
@@ -387,7 +399,7 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <div id="page-upgrades" class="page">
         <div class="card">
           <h2>Laser Upgrades</h2>
-          <p style="font-size:0.82rem;color:#555;margin-bottom:20px">
+          <p style="font-size: 0.82rem; color: #555; margin-bottom: 20px">
             Spend your earnings to boost your laser speed. Faster cuts = more orders completed.
           </p>
           <div class="upgrade-grid" id="upgrade-grid"></div>
@@ -395,17 +407,17 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
         </div>
       </div>
 
-<!-- ── HISTORY ────────────────────────────────────────── -->
+      <!-- ── HISTORY ────────────────────────────────────────── -->
       <div id="page-history" class="page">
         <div class="card">
           <h2>My cutting history</h2>
           <div
             id="history-empty"
-            style="text-align:center;padding:32px;color:#aaa;font-size:0.85rem"
+            style="text-align: center; padding: 32px; color: #aaa; font-size: 0.85rem"
           >
             No cuts yet.
           </div>
-          <table id="history-table" style="display:none">
+          <table id="history-table" style="display: none">
             <thead>
               <tr>
                 <th>Date</th>
@@ -425,18 +437,34 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <div id="page-plan" class="page">
         <div class="card">
           <div
-            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px"
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-bottom: 18px;
+            "
           >
-            <h2 style="margin:0">Submit cutting plan</h2>
-            <div style="text-align:right">
+            <h2 style="margin: 0">Submit cutting plan</h2>
+            <div style="text-align: right">
               <div
-                style="font-size:0.65rem;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px"
+                style="
+                  font-size: 0.65rem;
+                  color: #888;
+                  text-transform: uppercase;
+                  letter-spacing: 1px;
+                  margin-bottom: 2px;
+                "
               >
                 Deadline
               </div>
               <div
                 id="plan-deadline-countdown"
-                style="font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;color:#fb923c"
+                style="
+                  font-size: 1.6rem;
+                  font-weight: 700;
+                  font-variant-numeric: tabular-nums;
+                  color: #fb923c;
+                "
               >
                 --:--
               </div>
@@ -450,14 +478,20 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
           <div id="pieces-inputs"></div>
           <div
             id="viz-status"
-            style="font-size:0.8rem;margin-bottom:12px;padding:8px;border-radius:6px;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0"
+            style="
+              font-size: 0.8rem;
+              margin-bottom: 12px;
+              padding: 8px;
+              border-radius: 6px;
+              background: #f0fdf4;
+              color: #16a34a;
+              border: 1px solid #bbf7d0;
+            "
           >
             ✓ All pieces fit within support
           </div>
-          <div style="display:flex;gap:8px">
-            <button id="btn-submit-plan" class="btn-primary" onclick="submitPlan()">
-              Start cutting
-            </button>
+          <div style="display: flex; gap: 8px">
+            <button id="btn-submit-plan" class="btn-primary" onclick="submitPlan()">Start cutting</button>
             <button class="btn-danger btn-small" onclick="cancelClaim()">Cancel claim</button>
           </div>
           <div id="plan-error" class="error-msg"></div>
@@ -467,16 +501,21 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <!-- ── CUTTING IN PROGRESS ────────────────────────────── -->
       <div id="page-cutting" class="page">
         <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <h2 style="margin:0">&#9650; Cutting in progress</h2>
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <h2 style="margin: 0">&#9650; Cutting in progress</h2>
             <div
               id="countdown-display"
-              style="font-size:2rem;font-weight:700;color:#fb923c;font-variant-numeric:tabular-nums"
+              style="
+                font-size: 2rem;
+                font-weight: 700;
+                color: #fb923c;
+                font-variant-numeric: tabular-nums;
+              "
             >
               --:--
             </div>
           </div>
-          <p style="color:#888;font-size:0.8rem;margin:6px 0 0">
+          <p style="color: #888; font-size: 0.8rem; margin: 6px 0 0">
             The laser is running. No commands accepted until it completes.
           </p>
           <div id="cut-viz-wrap">
@@ -491,9 +530,9 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
         <div class="card">
           <h2>Result</h2>
           <div id="result-gain" class="result-gain"></div>
-          <div id="result-detail" style="font-size:0.8rem;color:#555;margin-bottom:16px"></div>
+          <div id="result-detail" style="font-size: 0.8rem; color: #555; margin-bottom: 16px"></div>
           <div class="neighbours" id="result-neighbours"></div>
-          <div style="margin-top:20px">
+          <div style="margin-top: 20px">
             <button class="btn-primary" onclick="backToOrders()">Browse next orders</button>
           </div>
         </div>
@@ -503,136 +542,158 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
       <div id="page-client" class="page">
         <div class="card">
           <h2>Generate an HTTP Client</h2>
-          <p style="font-size:0.85rem;color:#666;margin-bottom:16px">
-            The full API is described by an OpenAPI 3.1 spec. Paste the URL below into your
-            generator of choice to get a type-safe client in your language.
+          <p style="font-size: 0.85rem; color: #666; margin-bottom: 16px">
+            The full API is described by an OpenAPI 3.1 spec. Paste the URL below into your generator of
+            choice to get a type-safe client in your language.
           </p>
 
           <div class="spec-url-bar">
-            <span style="color:#888;font-size:0.72rem;white-space:nowrap;text-transform:uppercase;letter-spacing:1px">Spec</span>
+            <span
+              style="
+                color: #888;
+                font-size: 0.72rem;
+                white-space: nowrap;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+              "
+              >Spec</span
+            >
             <code id="client-spec-url"></code>
-            <button class="btn-secondary btn-small" onclick="
-              navigator.clipboard.writeText(document.getElementById('client-spec-url').textContent);
-              this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy',1500);
-            ">Copy</button>
+            <button
+              class="btn-secondary btn-small"
+              onclick="
+                navigator.clipboard.writeText(document.getElementById('client-spec-url').textContent);
+                this.textContent = 'Copied!';
+                setTimeout(() => (this.textContent = 'Copy'), 1500);
+              "
+            >
+              Copy
+            </button>
           </div>
 
           <div class="lang-tabs">
-            <button class="lang-tab active" onclick="showLang('ts',this)">TypeScript</button>
-            <button class="lang-tab" onclick="showLang('python',this)">Python</button>
-            <button class="lang-tab" onclick="showLang('java',this)">Java</button>
-            <button class="lang-tab" onclick="showLang('go',this)">Go</button>
-            <button class="lang-tab" onclick="showLang('csharp',this)">C#</button>
-            <button class="lang-tab" onclick="showLang('any',this)">Other</button>
+            <button class="lang-tab active" onclick="showLang('ts', this)">TypeScript</button>
+            <button class="lang-tab" onclick="showLang('python', this)">Python</button>
+            <button class="lang-tab" onclick="showLang('java', this)">Java</button>
+            <button class="lang-tab" onclick="showLang('go', this)">Go</button>
+            <button class="lang-tab" onclick="showLang('csharp', this)">C#</button>
+            <button class="lang-tab" onclick="showLang('any', this)">Other</button>
           </div>
 
           <!-- TypeScript -->
           <div id="lang-ts" class="lang-panel active">
-            <p>Uses <strong>openapi-typescript</strong> for type generation and <strong>openapi-fetch</strong> for a fully type-safe client (no codegen runtime, just types).</p>
+            <p>
+              Uses <strong>openapi-typescript</strong> for type generation and
+              <strong>openapi-fetch</strong> for a fully type-safe client (no codegen runtime, just
+              types).
+            </p>
             <h3>Install &amp; generate</h3>
             <pre><code>npx openapi-typescript __SERVER__/openapi.yaml -o api.d.ts
-npm install openapi-fetch</code></pre>
+      npm install openapi-fetch</code></pre>
             <h3>Usage</h3>
             <pre><code>import createClient from 'openapi-fetch';
-import type { paths } from './api';
+      import type { paths } from './api';
 
-// Anonymous — register first
-const anon = createClient&lt;paths&gt;({ baseUrl: '__SERVER__' });
-const { data } = await anon.POST('/franchisees', {
-  body: { id: 'team-alpha', name: 'Alpha Cutters' },
-});
+      // Anonymous — register first
+      const anon = createClient&lt;paths&gt;({ baseUrl: '__SERVER__' });
+      const { data } = await anon.POST('/franchisees', {
+        body: { id: 'team-alpha', name: 'Alpha Cutters' },
+      });
 
-// Authenticated client
-const api = createClient&lt;paths&gt;({
-  baseUrl: '__SERVER__',
-  headers: { Authorization: 'Bearer ' + data.token },
-});
+      // Authenticated client
+      const api = createClient&lt;paths&gt;({
+        baseUrl: '__SERVER__',
+        headers: { Authorization: 'Bearer ' + data.token },
+      });
 
-const { data: orders } = await api.GET('/orders');
-await api.POST('/orders/{id}/claim', { params: { path: { id: orders[0].id } }, body: {} });</code></pre>
+      const { data: orders } = await api.GET('/orders');
+      await api.POST('/orders/{id}/claim', { params: { path: { id: orders[0].id } }, body: {} });</code></pre>
           </div>
 
           <!-- Python -->
           <div id="lang-python" class="lang-panel">
-            <p>Use <strong>requests</strong> or <strong>httpx</strong> directly — lightweight and enough for a kata.</p>
+            <p>
+              Use <strong>requests</strong> or <strong>httpx</strong> directly — lightweight and enough
+              for a kata.
+            </p>
             <h3>Install</h3>
             <pre><code>pip install requests</code></pre>
             <h3>Usage</h3>
             <pre><code>import requests
 
-BASE = "__SERVER__"
+      BASE = "__SERVER__"
 
-# Register
-r = requests.post(BASE + "/franchisees", json={"id": "team-alpha", "name": "Alpha Cutters"})
-token = r.json()["token"]
+      # Register
+      r = requests.post(BASE + "/franchisees", json={"id": "team-alpha", "name": "Alpha Cutters"})
+      token = r.json()["token"]
 
-s = requests.Session()
-s.headers["Authorization"] = "Bearer " + token
+      s = requests.Session()
+      s.headers["Authorization"] = "Bearer " + token
 
-# List available orders
-orders = s.get(BASE + "/orders").json()
+      # List available orders
+      orders = s.get(BASE + "/orders").json()
 
-# Claim the first order
-order_id = orders[0]["id"]
-s.post(BASE + "/orders/" + order_id + "/claim", json={})
+      # Claim the first order
+      order_id = orders[0]["id"]
+      s.post(BASE + "/orders/" + order_id + "/claim", json={})
 
-# Submit a cutting plan
-s.post(BASE + "/orders/" + order_id + "/cutting-plan", json={
-    "placements": [{"pieceId": "...", "x": 0, "y": 0, "flipped": False}]
-})</code></pre>
+      # Submit a cutting plan
+      s.post(BASE + "/orders/" + order_id + "/cutting-plan", json={
+          "placements": [{"pieceId": "...", "x": 0, "y": 0, "flipped": False}]
+      })</code></pre>
             <p>Prefer a generated client? Run:</p>
-            <pre><code>npx @openapitools/openapi-generator-cli generate \
-  -i __SERVER__/openapi.yaml -g python -o ./laser-client
-pip install -e ./laser-client</code></pre>
+            <pre><code>npx @openapitools/openapi-generator-cli generate   -i __SERVER__/openapi.yaml -g python -o ./laser-client
+      pip install -e ./laser-client</code></pre>
           </div>
 
           <!-- Java -->
           <div id="lang-java" class="lang-panel">
-            <p>Generate a client with <strong>openapi-generator</strong> using the OkHttp + Gson library.</p>
+            <p>
+              Generate a client with <strong>openapi-generator</strong> using the OkHttp + Gson library.
+            </p>
             <h3>Generate</h3>
-            <pre><code>npx @openapitools/openapi-generator-cli generate \
-  -i __SERVER__/openapi.yaml \
-  -g java \
-  --library okhttp-gson \
-  -o ./laser-client</code></pre>
+            <pre><code>npx @openapitools/openapi-generator-cli generate   -i __SERVER__/openapi.yaml   -g java   --library okhttp-gson   -o ./laser-client</code></pre>
             <h3>Add to your project</h3>
             <pre><code># Maven — add the generated pom.xml as a dependency, or copy sources directly
-cd laser-client &amp;&amp; mvn install</code></pre>
+      cd laser-client &amp;&amp; mvn install</code></pre>
             <h3>Usage</h3>
             <pre><code>ApiClient client = Configuration.getDefaultApiClient();
-client.setBasePath("__SERVER__");
-client.addDefaultHeader("Authorization", "Bearer " + token);
+      client.setBasePath("__SERVER__");
+      client.addDefaultHeader("Authorization", "Bearer " + token);
 
-OrdersApi api = new OrdersApi(client);
-List&lt;Order&gt; orders = api.listOrders();</code></pre>
+      OrdersApi api = new OrdersApi(client);
+      List&lt;Order&gt; orders = api.listOrders();</code></pre>
           </div>
 
           <!-- Go -->
           <div id="lang-go" class="lang-panel">
-            <p>Uses <strong>oapi-codegen</strong> — generates idiomatic Go types and an <code>http.Client</code>-based client.</p>
+            <p>
+              Uses <strong>oapi-codegen</strong> — generates idiomatic Go types and an
+              <code>http.Client</code>-based client.
+            </p>
             <h3>Install &amp; generate</h3>
             <pre><code>go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest
 
-curl __SERVER__/openapi.yaml -o openapi.yaml
+      curl __SERVER__/openapi.yaml -o openapi.yaml
 
-oapi-codegen -generate types,client -package laser openapi.yaml &gt; laser.go</code></pre>
+      oapi-codegen -generate types,client -package laser openapi.yaml &gt; laser.go</code></pre>
             <h3>Usage</h3>
             <pre><code>import (
-    "context"
-    "net/http"
-    laser "your/module/laser"
-)
+          "context"
+          "net/http"
+          laser "your/module/laser"
+      )
 
-func withToken(token string) laser.RequestEditorFn {
-    return func(ctx context.Context, req *http.Request) error {
-        req.Header.Set("Authorization", "Bearer "+token)
-        return nil
-    }
-}
+      func withToken(token string) laser.RequestEditorFn {
+          return func(ctx context.Context, req *http.Request) error {
+              req.Header.Set("Authorization", "Bearer "+token)
+              return nil
+          }
+      }
 
-c, _ := laser.NewClientWithResponses("__SERVER__", laser.WithRequestEditorFn(withToken(token)))
-resp, _ := c.ListOrdersWithResponse(context.Background())
-orders := *resp.JSON200</code></pre>
+      c, _ := laser.NewClientWithResponses("__SERVER__", laser.WithRequestEditorFn(withToken(token)))
+      resp, _ := c.ListOrdersWithResponse(context.Background())
+      orders := *resp.JSON200</code></pre>
           </div>
 
           <!-- C# -->
@@ -641,49 +702,53 @@ orders := *resp.JSON200</code></pre>
             <h3>Install &amp; generate</h3>
             <pre><code>dotnet tool install -g NSwag.ConsoleCore
 
-nswag openapi2csclient \
-  /input:__SERVER__/openapi.yaml \
-  /namespace:LaserCutting \
-  /output:LaserClient.cs</code></pre>
+      nswag openapi2csclient   /input:__SERVER__/openapi.yaml   /namespace:LaserCutting   /output:LaserClient.cs</code></pre>
             <h3>Usage</h3>
             <pre><code>using LaserCutting;
 
-var http = new HttpClient { BaseAddress = new Uri("__SERVER__") };
-http.DefaultRequestHeaders.Authorization =
-    new AuthenticationHeaderValue("Bearer", token);
+      var http = new HttpClient { BaseAddress = new Uri("__SERVER__") };
+      http.DefaultRequestHeaders.Authorization =
+          new AuthenticationHeaderValue("Bearer", token);
 
-var client = new Client(http);
-var orders = await client.ListOrdersAsync();</code></pre>
+      var client = new Client(http);
+      var orders = await client.ListOrdersAsync();</code></pre>
           </div>
 
           <!-- Any -->
           <div id="lang-any" class="lang-panel">
-            <p><strong>openapi-generator</strong> supports 50+ languages (Kotlin, Rust, PHP, Ruby, Swift, …).</p>
+            <p>
+              <strong>openapi-generator</strong> supports 50+ languages (Kotlin, Rust, PHP, Ruby, Swift,
+              …).
+            </p>
             <h3>List all generators</h3>
             <pre><code>npx @openapitools/openapi-generator-cli list</code></pre>
             <h3>Generate for your language</h3>
-            <pre><code>npx @openapitools/openapi-generator-cli generate \
-  -i __SERVER__/openapi.yaml \
-  -g &lt;generator-name&gt; \
-  -o ./laser-client</code></pre>
-            <p>Replace <code>&lt;generator-name&gt;</code> with the value from the list above (e.g. <code>kotlin</code>, <code>rust</code>, <code>php</code>).</p>
+            <pre><code>npx @openapitools/openapi-generator-cli generate   -i __SERVER__/openapi.yaml   -g &lt;generator-name&gt;   -o ./laser-client</code></pre>
+            <p>
+              Replace <code>&lt;generator-name&gt;</code> with the value from the list above (e.g.
+              <code>kotlin</code>, <code>rust</code>, <code>php</code>).
+            </p>
           </div>
 
           <script>
             (function () {
-              ${raw(serverInit)}
-              document.getElementById('client-spec-url').textContent = SERVER + '/openapi.yaml';
-              document.querySelectorAll('.lang-panel pre code').forEach(function (el) {
+              ${raw(serverInit)};
+              document.getElementById("client-spec-url").textContent = SERVER + "/openapi.yaml";
+              document.querySelectorAll(".lang-panel pre code").forEach(function (el) {
                 el.textContent = el.textContent.replace(/__SERVER__/g, SERVER);
-                if (typeof hljs !== 'undefined') hljs.highlightElement(el);
+                if (typeof hljs !== "undefined") hljs.highlightElement(el);
               });
             })();
 
             function showLang(lang, btn) {
-              document.querySelectorAll('.lang-tab').forEach(function (t) { t.classList.remove('active'); });
-              document.querySelectorAll('.lang-panel').forEach(function (p) { p.classList.remove('active'); });
-              btn.classList.add('active');
-              document.getElementById('lang-' + lang).classList.add('active');
+              document.querySelectorAll(".lang-tab").forEach(function (t) {
+                t.classList.remove("active");
+              });
+              document.querySelectorAll(".lang-panel").forEach(function (p) {
+                p.classList.remove("active");
+              });
+              btn.classList.add("active");
+              document.getElementById("lang-" + lang).classList.add("active");
             }
           </script>
         </div>

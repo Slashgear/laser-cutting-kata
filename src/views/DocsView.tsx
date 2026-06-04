@@ -20,11 +20,11 @@ export function DocsView({ defaultServer }: { defaultServer: string }) {
       <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
       <script>
         SwaggerUIBundle({
-          url: '/openapi.yaml?server=' + encodeURIComponent(${raw(serverJson)}),
-          dom_id: '#swagger-ui',
+          url: "/openapi.yaml?server=" + encodeURIComponent(${raw(serverJson)}),
+          dom_id: "#swagger-ui",
           deepLinking: true,
           presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
-          layout: 'BaseLayout',
+          layout: "BaseLayout",
         });
       </script>
     `,
