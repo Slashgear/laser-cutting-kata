@@ -242,12 +242,12 @@ const CSS = `
 
 const HLJS_HEAD = `
   <link rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11/styles/github-dark.min.css" />
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/highlight.min.js"><\/script>
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/typescript.min.js"><\/script>
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/python.min.js"><\/script>
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/java.min.js"><\/script>
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/go.min.js"><\/script>
-  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/csharp.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/highlight.min.js"></script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/typescript.min.js"></script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/python.min.js"></script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/java.min.js"></script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/go.min.js"></script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/csharp.min.js"></script>
 `;
 
 export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: null }) {
