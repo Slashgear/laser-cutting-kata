@@ -79,6 +79,7 @@ app.get("/favicon.svg", serveStatic({ root: "./public" }));
 app.get("/", (c) => c.redirect("/dashboard"));
 app.get("/dashboard", (c) => c.html(DashboardView()));
 app.get("/player", (c) => c.html(PlayerView({ baseUrl: BASE_URL })));
+app.get("/player/:tab", (c) => c.html(PlayerView({ baseUrl: BASE_URL })));
 app.get("/visualizer", (c) => c.html(VisualizerView()));
 app.get("/admin", (c) => c.html(AdminView()));
 

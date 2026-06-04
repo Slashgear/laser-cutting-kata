@@ -3,6 +3,13 @@ let me = null;
 let activeOrder = null;
 let pendingClaimOrderId = null;
 let pendingToken = null;
+
+const GAME_TABS = ['orders', 'upgrades', 'leaderboard', 'history', 'client'];
+
+function tabFromUrl() {
+  const seg = window.location.pathname.split('/').filter(Boolean).pop();
+  return GAME_TABS.includes(seg) ? seg : null;
+}
 let sse = null;
 let countdownInterval = null;
 let deadlineInterval = null;
@@ -68,7 +75,7 @@ async function connectWithToken(t) {
   await refreshProfile();
   openSse();
   showTokenStrip(t);
-  showPage('orders');
+  switchTab(tabFromUrl() || 'orders');
 }
 
 function showTokenStrip(t) {
@@ -126,6 +133,7 @@ function renderProfile() {
 function switchTab(name) {
   document.querySelectorAll('.player-tab').forEach(t => t.classList.remove('active'));
   document.querySelector(`.player-tab[data-tab="${name}"]`).classList.add('active');
+  history.pushState({}, '', '/player/' + name);
   showPage(name);
   if (name === 'leaderboard') loadChart();
   if (name === 'history')     loadHistory();
@@ -207,7 +215,7 @@ async function buyUpgrade() {
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(`page-${name}`).classList.add('active');
-  const gameTabs = ['orders', 'upgrades', 'leaderboard', 'history', 'client'];
+  const gameTabs = GAME_TABS;
   const tabs = document.getElementById('player-tabs');
   if (tabs) tabs.style.display = gameTabs.includes(name) && token ? 'flex' : 'none';
   if (name !== 'plan') { clearInterval(deadlineInterval); deadlineInterval = null; }
@@ -850,5 +858,18 @@ async function boot() {
     try { await connectWithToken(saved); } catch { /* bad token, stay on login */ }
   }
 }
+
+window.addEventListener('popstate', () => {
+  if (!token) return;
+  const t = tabFromUrl();
+  if (!t) return;
+  document.querySelectorAll('.player-tab').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`.player-tab[data-tab="${t}"]`);
+  if (btn) btn.classList.add('active');
+  showPage(t);
+  if (t === 'leaderboard') loadChart();
+  if (t === 'history') loadHistory();
+  if (t === 'upgrades') renderUpgrades();
+});
 
 boot();
