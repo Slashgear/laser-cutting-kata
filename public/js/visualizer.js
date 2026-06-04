@@ -110,11 +110,17 @@ function connect() {
         if (evt === 'order.completed') {
           o.status = 'completed';
           stopLaser();
-          if (viewMode === 'grid') { const s = gridSlotFor(id); if (s) { stopCellLaser(s); renderGridCell(s); } }
+          if (viewMode === 'grid') {
+            const s = gridSlotFor(id);
+            if (s) { stopCellLaser(s); renderGridCell(s); setTimeout(() => releaseGridSlot(s), 3000); }
+          }
         }
         if (evt === 'order.cancelled') {
           o.status = 'cancelled';
-          if (viewMode === 'grid') { const s = gridSlotFor(id); if (s) stopCellLaser(s); }
+          if (viewMode === 'grid') {
+            const s = gridSlotFor(id);
+            if (s) { stopCellLaser(s); renderGridCell(s); setTimeout(() => releaseGridSlot(s), 2000); }
+          }
         }
       }
       renderList();
@@ -487,6 +493,13 @@ function startCellLaser(slot) {
     else stopCellLaser(slot);
   }
   slot.animId = requestAnimationFrame(animate);
+}
+
+function releaseGridSlot(slot) {
+  stopCellLaser(slot);
+  slot.orderId = null;
+  slot.plan = null;
+  renderGridCell(slot);
 }
 
 function stopCellLaser(slot) {
