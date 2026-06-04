@@ -582,6 +582,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /orders/{id}:
+    get:
+      summary: Get a single order by ID
+      description: >
+        Returns the full order with its pieces. Only accessible if the order is
+        `pending` (visible to all franchisees) or if the caller is the franchisee
+        who claimed it. Used by the player UI to resume state after a page refresh.
+      operationId: getOrder
+      tags: [orders]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Order found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Order is not pending and does not belong to this franchisee.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Order not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /orders/{id}/claim:
     post:
       summary: Claim an order
