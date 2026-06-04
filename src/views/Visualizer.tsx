@@ -119,8 +119,23 @@ const CSS = `
     display: flex; align-items: center; gap: 8px; flex-shrink: 0;
   }
   .gc-header .gc-id { color: #444; }
-  .gc-header .gc-by { color: #666; margin-left: auto; }
+  .gc-header .gc-by { color: #666; }
   .gc-header .gc-status { font-weight: bold; }
+  .gc-header .gc-time {
+    margin-left: auto; font-variant-numeric: tabular-nums;
+    color: #fb923c; font-weight: bold; font-size: 0.65rem;
+  }
+  .gc-header .gc-time.urgent { color: #ef4444; }
+
+  /* ── Detail view countdown overlay ── */
+  #detail-countdown {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(0,0,0,0.7); border: 1px solid #333; border-radius: 6px;
+    padding: 6px 14px; font-family: 'Courier New', monospace;
+    font-size: 1.4rem; font-weight: bold; font-variant-numeric: tabular-nums;
+    color: #fb923c; letter-spacing: 2px; display: none; pointer-events: none;
+  }
+  #detail-countdown.urgent { color: #ef4444; border-color: #ef444480; }
   .gc-wrap { flex: 1; position: relative; overflow: hidden; }
   .gc-wrap canvas { display: block; }
   .gc-beam {
@@ -155,6 +170,7 @@ export function VisualizerView() {
           <div id="placeholder">Select an order on the left<br />to visualize its cutting plan</div>
           <canvas id="canvas"></canvas>
           <div class="laser-beam" id="laser-beam"></div>
+          <div id="detail-countdown"></div>
           <div id="zoom-controls">
             <button class="zoom-btn" onclick="zoom(1.2)" title="Zoom in">+</button>
             <button class="zoom-btn" onclick="zoom(0.8)" title="Zoom out">−</button>

@@ -10,6 +10,47 @@ const LASER_COLORS = { 0: '#3b82f6', 1: '#cd7f32', 2: '#c0c0c0', 3: '#ffd700' };
 
 function laserColor(upgrade) { return LASER_COLORS[upgrade] ?? LASER_COLORS[0]; }
 
+function formatRemaining(endsAt) {
+  const ms = (typeof endsAt === 'number' ? endsAt : new Date(endsAt).getTime()) - Date.now();
+  if (ms <= 0) return '0:00';
+  const s = Math.ceil(ms / 1000);
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function updateCountdowns() {
+  // Detail view
+  const detailEl = document.getElementById('detail-countdown');
+  if (detailEl) {
+    const o = selectedId ? orders.get(selectedId) : null;
+    if (o && o.status === 'cutting' && o.cuttingEndsAt) {
+      const remaining = (typeof o.cuttingEndsAt === 'number' ? o.cuttingEndsAt : new Date(o.cuttingEndsAt).getTime()) - Date.now();
+      detailEl.textContent = formatRemaining(o.cuttingEndsAt);
+      detailEl.style.display = 'block';
+      detailEl.classList.toggle('urgent', remaining < 10_000);
+    } else {
+      detailEl.style.display = 'none';
+    }
+  }
+
+  // Grid cells
+  gridSlots.forEach(slot => {
+    if (!slot.el || !slot.orderId) return;
+    const o = orders.get(slot.orderId);
+    const timeEl = slot.el.querySelector('.gc-time');
+    if (!timeEl) return;
+    if (o && o.status === 'cutting' && o.cuttingEndsAt) {
+      const remaining = (typeof o.cuttingEndsAt === 'number' ? o.cuttingEndsAt : new Date(o.cuttingEndsAt).getTime()) - Date.now();
+      timeEl.textContent = formatRemaining(o.cuttingEndsAt);
+      timeEl.classList.toggle('urgent', remaining < 10_000);
+    } else {
+      timeEl.textContent = '';
+    }
+  });
+}
+
+setInterval(updateCountdowns, 1000);
+
 // ── Shared: build laser path segments from placements ──────────────────────
 
 function buildSegments(placements) {
@@ -338,6 +379,7 @@ function initGrid() {
         <span class="gc-id">—</span>
         <span class="gc-status"></span>
         <span class="gc-by"></span>
+        <span class="gc-time"></span>
       </div>
       <div class="gc-wrap">
         <div class="gc-empty">Empty slot</div>
