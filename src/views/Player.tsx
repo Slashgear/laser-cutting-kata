@@ -387,6 +387,9 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
 
       <!-- Tab bar -->
       <div id="player-tabs" style="display: none">
+        <button class="player-tab" data-tab="active" onclick="switchTab('active')" id="tab-active">
+          ◎ My Order
+        </button>
         <button class="player-tab active" data-tab="orders" onclick="switchTab('orders')">Orders</button>
         <button class="player-tab" data-tab="upgrades" onclick="switchTab('upgrades')">
           &#9651; Upgrades
@@ -440,6 +443,18 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
           <button class="btn-primary" style="width: 100%" onclick="dismissTokenReveal()">
             I've saved it — enter the game
           </button>
+        </div>
+      </div>
+
+      <!-- ── ACTIVE ORDER (empty state) ───────────────────────── -->
+      <div id="page-active-empty" class="page">
+        <div class="card" style="text-align: center; padding: 48px 24px; color: #888">
+          <div style="font-size: 2rem; margin-bottom: 12px">◎</div>
+          <p style="font-size: 0.9rem; margin-bottom: 8px">No active order.</p>
+          <p style="font-size: 0.8rem">
+            Go to <button class="btn-secondary btn-small" onclick="switchTab('orders')">Orders</button> to
+            claim one.
+          </p>
         </div>
       </div>
 

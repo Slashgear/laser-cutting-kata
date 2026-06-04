@@ -53,6 +53,17 @@ const cuttingPlanSchema = z.object({
 export function orderRoutes(db: Database) {
   const app = new Hono<AppEnv>();
 
+  app.get("/orders/:id", (c) => {
+    const franchisee = c.get("franchisee");
+    if (!franchisee) return c.json({ error: "Unauthorized" }, 401);
+    const order = fetchOrderById(db, c.req.param("id"));
+    if (!order) return c.json({ error: "Order not found" }, 404);
+    if (order.status !== "pending" && order.claimedBy !== franchisee.id) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    return c.json(order);
+  });
+
   app.get("/orders/:id/cutting-plan", (c) => {
     const orderId = c.req.param("id");
     const plan = db

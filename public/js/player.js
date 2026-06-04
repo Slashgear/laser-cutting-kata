@@ -4,7 +4,7 @@ let activeOrder = null;
 let pendingClaimOrderId = null;
 let pendingToken = null;
 
-const GAME_TABS = ['orders', 'upgrades', 'history', 'client'];
+const GAME_TABS = ['active', 'orders', 'upgrades', 'history', 'client'];
 
 function tabFromUrl() {
   const seg = window.location.pathname.split('/').filter(Boolean).pop();
@@ -75,7 +75,33 @@ async function connectWithToken(t) {
   await refreshProfile();
   openSse();
   showTokenStrip(t);
-  switchTab(tabFromUrl() || 'orders');
+  if (activeOrder) {
+    const resumed = await resumeActiveOrder();
+    if (!resumed) switchTab(tabFromUrl() || 'orders');
+  } else {
+    switchTab(tabFromUrl() || 'orders');
+  }
+}
+
+async function resumeActiveOrder() {
+  if (!activeOrder) return false;
+  try {
+    const res = await fetch(`/orders/${activeOrder}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) { activeOrder = null; return false; }
+    const order = await res.json();
+    if (order.status === 'claimed') {
+      showPlanPage(order);
+      return true;
+    }
+    if (order.status === 'cutting') {
+      const planRes = await fetch(`/orders/${activeOrder}/cutting-plan`);
+      const placements = planRes.ok ? (await planRes.json()).placements : [];
+      showCuttingPage(order.cuttingEndsAt, order, placements);
+      return true;
+    }
+  } catch {}
+  activeOrder = null;
+  return false;
 }
 
 function showTokenStrip(t) {
@@ -132,11 +158,17 @@ function renderProfile() {
 
 function switchTab(name) {
   document.querySelectorAll('.player-tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`.player-tab[data-tab="${name}"]`).classList.add('active');
+  const btn = document.querySelector(`.player-tab[data-tab="${name}"]`);
+  if (btn) btn.classList.add('active');
   history.pushState({}, '', '/player/' + name);
+  if (name === 'active') {
+    if (activeOrder) resumeActiveOrder();
+    else showPage('active-empty');
+    return;
+  }
   showPage(name);
-  if (name === 'history')     loadHistory();
-  if (name === 'upgrades')    renderUpgrades();
+  if (name === 'history')  loadHistory();
+  if (name === 'upgrades') renderUpgrades();
 }
 
 // ── Upgrades ──────────────────────────────────────────────────────────────
@@ -211,12 +243,23 @@ async function buyUpgrade() {
 
 // ── Navigation ────────────────────────────────────────────────────────────
 
+// Pages that belong to the "My Order" tab
+const ACTIVE_PAGES = new Set(['plan', 'cutting', 'result', 'active-empty']);
+
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(`page-${name}`).classList.add('active');
-  const gameTabs = GAME_TABS;
+
   const tabs = document.getElementById('player-tabs');
-  if (tabs) tabs.style.display = gameTabs.includes(name) && token ? 'flex' : 'none';
+  if (tabs) tabs.style.display = token ? 'flex' : 'none';
+
+  // Keep "My Order" tab highlighted while on plan/cutting/result
+  if (ACTIVE_PAGES.has(name)) {
+    document.querySelectorAll('.player-tab').forEach(t => t.classList.remove('active'));
+    const btn = document.querySelector('.player-tab[data-tab="active"]');
+    if (btn) btn.classList.add('active');
+  }
+
   if (name !== 'plan') { clearInterval(deadlineInterval); deadlineInterval = null; }
   if (name !== 'cutting') stopCutLaser();
 }
@@ -767,9 +810,14 @@ window.addEventListener('popstate', () => {
   document.querySelectorAll('.player-tab').forEach(b => b.classList.remove('active'));
   const btn = document.querySelector(`.player-tab[data-tab="${t}"]`);
   if (btn) btn.classList.add('active');
-  showPage(t);
-  if (t === 'history') loadHistory();
-  if (t === 'upgrades') renderUpgrades();
+  if (t === 'active') {
+    if (activeOrder) resumeActiveOrder();
+    else showPage('active-empty');
+  } else {
+    showPage(t);
+    if (t === 'history') loadHistory();
+    if (t === 'upgrades') renderUpgrades();
+  }
 });
 
 boot();
