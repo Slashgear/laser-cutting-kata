@@ -113,7 +113,6 @@ export function DashboardView() {
     title: "Dashboard",
     currentPath: "/dashboard",
     pageStyle: CSS,
-    requireAdminAuth: true,
     children: html`
       <div id="stats-bar">
         <div class="status-pill">

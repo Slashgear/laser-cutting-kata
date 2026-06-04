@@ -93,7 +93,6 @@ export function VisualizerView() {
     title: "Visualizer",
     currentPath: "/visualizer",
     pageStyle: CSS,
-    requireAdminAuth: true,
     children: html`
       <aside>
         <div class="sidebar-header">

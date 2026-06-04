@@ -740,10 +740,62 @@ paths:
 
   /stream/orders:
     get:
-      summary: >
-        SSE stream for franchisees — sends a snapshot event with current pending
-        orders on connect, then order.new, status.changed and order.completed
-        events in real time.
+      summary: SSE stream for franchisees
+      description: |
+        Long-lived Server-Sent Events stream scoped to the authenticated franchisee.
+
+        Connect with `EventSource` — browser `EventSource` cannot set headers, so pass the
+        bearer token via the `token` query parameter instead.
+
+        Each frame is a standard SSE message:
+        ```
+        event: <name>
+        data: <JSON>
+
+        ```
+
+        **Events received on this stream:**
+
+        | Event | Trigger | Data shape |
+        |-------|---------|------------|
+        | `snapshot` | Immediately on connect | `Order[]` — pending orders visible to this franchisee |
+        | `order.new` | A new order becomes available for this franchisee | `Order` |
+        | `order.completed` | Cutting finished for an order owned by this franchisee | `ValidationResult` |
+        | `status.changed` | This franchisee's tier changed | `{ franchiseeId, oldStatus, newStatus }` |
+        | `heartbeat` | Every 8 s (keepalive) | `{}` |
+
+        **`order.new`**
+        ```json
+        {
+          "id": "uuid",
+          "category": "normal",
+          "supportW": 200, "supportH": 150, "unit": "mm",
+          "pieces": [{ "id": "uuid", "pieceW": 40, "pieceH": 30, "qty": 3, "gainPerPiece": 12.5 }],
+          "deadline": "2025-01-01T12:05:00.000Z",
+          "errorPenalty": 50, "delayPenalty": 20,
+          "status": "pending", "claimedBy": null, "cuttingEndsAt": null,
+          "createdAt": "2025-01-01T12:00:00.000Z"
+        }
+        ```
+
+        **`order.completed`** — sent only to the franchisee who cut the order
+        ```json
+        {
+          "orderId": "uuid",
+          "gain": 37.5,
+          "hadError": false,
+          "wasLate": false,
+          "newStatus": "normal",
+          "totalEarnings": 142.0,
+          "previousFranchisee": { "id": "uuid", "name": "Acme", "totalEarnings": 200.0 },
+          "nextFranchisee": null
+        }
+        ```
+
+        **`status.changed`**
+        ```json
+        { "franchiseeId": "uuid", "oldStatus": "normal", "newStatus": "premium" }
+        ```
       operationId: streamOrders
       tags: [sse]
       security:
@@ -756,7 +808,9 @@ paths:
           description: Bearer token (alternative to Authorization header, required by EventSource).
       responses:
         '200':
-          description: Server-Sent Events stream. First event is always `snapshot` with current pending orders.
+          description: >
+            Server-Sent Events stream. The first event is always `snapshot` with the
+            current pending orders visible to this franchisee.
           content:
             text/event-stream:
               schema:
@@ -770,14 +824,71 @@ paths:
 
   /stream/dashboard:
     get:
-      summary: >
-        SSE stream for the dashboard — sends a snapshot event with all active
-        orders on connect, then all lifecycle events in real time.
+      summary: SSE stream for the dashboard (public)
+      description: |
+        Long-lived Server-Sent Events stream with all order lifecycle events.
+        No authentication required — intended for the live dashboard and visualizer UIs.
+
+        Each frame is a standard SSE message:
+        ```
+        event: <name>
+        data: <JSON>
+
+        ```
+
+        **Events received on this stream:**
+
+        | Event | Trigger | Data shape |
+        |-------|---------|------------|
+        | `snapshot` | Immediately on connect | `Order[]` — all non-completed, non-cancelled orders |
+        | `order.new` | A new order entered the backlog | `Order` |
+        | `order.claimed` | A franchisee claimed an order | `{ orderId, franchiseeId }` |
+        | `order.cutting_started` | A franchisee submitted a cutting plan | `{ orderId, franchiseeId, cuttingEndsAt, laserUpgrade }` |
+        | `order.completed` | Cutting finished and gain was scored | `{ orderId, franchiseeId, gain }` |
+        | `order.cancelled` | An order was cancelled | `{ orderId }` |
+        | `status.changed` | At least one franchisee changed tier | `{ franchiseeId, oldStatus, newStatus }` |
+        | `heartbeat` | Every 8 s (keepalive) | `{}` |
+
+        **`snapshot` / `order.new`** — payload is a full `Order` object (see schema)
+
+        **`order.claimed`**
+        ```json
+        { "orderId": "uuid", "franchiseeId": "uuid" }
+        ```
+
+        **`order.cutting_started`**
+        ```json
+        {
+          "orderId": "uuid",
+          "franchiseeId": "uuid",
+          "cuttingEndsAt": 1735732800000,
+          "laserUpgrade": 1
+        }
+        ```
+        `cuttingEndsAt` is a Unix timestamp in **milliseconds**.
+        `laserUpgrade` values: `0` = Base, `1` = Bronze, `2` = Silver, `3` = Gold.
+
+        **`order.completed`**
+        ```json
+        { "orderId": "uuid", "franchiseeId": "uuid", "gain": 37.5 }
+        ```
+
+        **`order.cancelled`**
+        ```json
+        { "orderId": "uuid" }
+        ```
+
+        **`status.changed`**
+        ```json
+        { "franchiseeId": "uuid", "oldStatus": "normal", "newStatus": "premium" }
+        ```
       operationId: streamDashboard
       tags: [sse]
       responses:
         '200':
-          description: Server-Sent Events stream
+          description: >
+            Server-Sent Events stream. The first event is always `snapshot` with all
+            currently active orders.
           content:
             text/event-stream:
               schema:
