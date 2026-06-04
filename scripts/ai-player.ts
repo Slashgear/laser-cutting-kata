@@ -259,9 +259,7 @@ async function runBot(roster: { id: string; name: string }) {
       if (busy) return;
       const orders = JSON.parse(raw) as Order[];
       const available = orders.filter((o) => !pursuitSet.has(o.id));
-      if (available.length === 0) return;
-      // Pick ONE at random — don't race on all of them
-      scheduleClaimAttempt(pick(available));
+      if (available.length > 0) scheduleClaimAttempt(pick(available));
     }
     if (type === "order.new") {
       if (busy) return;
@@ -269,9 +267,21 @@ async function runBot(roster: { id: string; name: string }) {
       if (pursuitSet.has(o.id)) return;
       if (Math.random() < cfg.newOrderReactProb) scheduleClaimAttempt(o);
     }
-    if (type === "order.completed") {
+    if (type === "order.completed" || type === "status.changed") {
       busy = false;
+      // Proactively check backlog — orders may have arrived while we were busy
+      checkBacklog();
     }
+  }
+
+  async function checkBacklog() {
+    try {
+      const res = await api("GET", "/orders", undefined, token);
+      if (!res.ok) return;
+      const orders = (await res.json()) as Order[];
+      const available = orders.filter((o) => !pursuitSet.has(o.id));
+      if (available.length > 0) scheduleClaimAttempt(pick(available));
+    } catch { /* ignore */ }
   }
 
   // ── claim & cut ───────────────────────────────────────────────────────────────
@@ -284,18 +294,22 @@ async function runBot(roster: { id: string; name: string }) {
     setTimeout(() => claimAndCut(order), randInt(min, max));
   }
 
+  function release(orderId: string, deleteFromPursuit = true) {
+    if (deleteFromPursuit) pursuitSet.delete(orderId);
+    busy = false;
+    checkBacklog();
+  }
+
   async function claimAndCut(order: Order) {
     if (Date.now() > new Date(order.deadline).getTime()) {
-      pursuitSet.delete(order.id);
-      busy = false;
+      release(order.id);
       return;
     }
 
     const claimRes = await api("POST", `/orders/${order.id}/claim`, {}, token);
     if (!claimRes.ok) {
       // Someone else (human or other bot) got there first — release
-      pursuitSet.delete(order.id);
-      busy = false;
+      release(order.id);
       return;
     }
 
@@ -306,8 +320,8 @@ async function runBot(roster: { id: string; name: string }) {
       await sleep(randInt(500, 2000));
       await api("DELETE", `/orders/${order.id}/claim`, undefined, token);
       console.log(`${tag} cancelled order ${order.id}`);
-      busy = false;
       // Keep order in pursuitSet so no other bot wastes time on a cancelled order
+      release(order.id, false);
       return;
     }
 
@@ -343,7 +357,7 @@ async function runBot(roster: { id: string; name: string }) {
     if (!planRes.ok) {
       console.error(`${tag} plan rejected (${(await planRes.json() as {error:string}).error}), cancelling`);
       await api("DELETE", `/orders/${order.id}/claim`, undefined, token);
-      busy = false;
+      release(order.id, false);
       return;
     }
 
