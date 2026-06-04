@@ -44,6 +44,7 @@ The SQLite database is stored at `/data/laser.db` inside the container. Mount a 
 | `PORT` | `3000` | HTTP port |
 | `DB_PATH` | `/data/laser.db` | SQLite database path |
 | `ADMIN_TOKEN` | `admin-secret` | Admin bearer token (written to DB on first start) |
+| `BASE_URL` | _(request origin)_ | Public base URL of the server — injected into the Swagger UI and player client-setup snippets. Set this when running behind a reverse proxy or when the server IP differs from `localhost`. |
 
 ---
 
@@ -144,7 +145,7 @@ curl -X POST http://localhost:3000/admin/orders \
 http://localhost:3000/dashboard
 ```
 
-Live admin view (requires admin token). Shows:
+Live view — no auth required. Shows:
 - **Event feed** — real-time stream of order lifecycle events (new, claimed, cutting, completed, cancelled, tier changes)
 - **Earnings curves chart** — cumulative earnings per franchisee over time
 - **Session stats** — total orders validated/cancelled, orders with errors, pieces cut
@@ -311,11 +312,11 @@ Recalculated after every cut validation, based on cumulative earnings ranking:
 
 | URL | Auth | Description |
 |-----|------|-------------|
-| `/dashboard` | admin | Event feed, earnings curves, session stats, leaderboard |
-| `/admin` | admin | Inject orders, configure game, manage franchisees |
+| `/dashboard` | — | Event feed, earnings curves, session stats, leaderboard |
 | `/player` | — | Full game flow — register, claim, plan, cutting visualizer, result |
-| `/visualizer` | admin | Canvas view of active cutting plans with animated laser |
+| `/visualizer` | — | Canvas view of active cutting plans with animated laser |
 | `/docs` | — | Swagger UI — interactive API documentation |
+| `/admin` | admin | Inject orders, configure game, manage franchisees |
 | `/openapi.yaml` | — | Raw OpenAPI spec |
 
 ### `/visualizer`
@@ -324,11 +325,12 @@ Recalculated after every cut validation, based on cumulative earnings ranking:
 - The canvas renders the support with each piece type overlaid in a distinct color (green if valid, red if out of bounds).
 - The laser beam animates across all pieces for the duration of the cut. **The beam color reflects the franchisee's upgrade level** (blue = base, bronze, silver, gold).
 - Zoom in/out and fit controls. Updates live via SSE — no refresh needed.
-- Accessible to admins only (requires admin token).
 
 ### `/player`
 
 The player page contains its own embedded cutting visualizer: when a cut is in progress, the canvas and animated laser beam appear directly in the player interface — no need to navigate away.
+
+Each tab has its own URL (`/player/orders`, `/player/leaderboard`, `/player/client`, …) — tabs are deep-linkable and the browser back button works.
 
 ---
 

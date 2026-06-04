@@ -55,7 +55,8 @@ src/
 ├── views/
 │   ├── Layout.tsx            # Shared HTML shell with nav and optional admin auth gate
 │   ├── Dashboard.tsx         # /dashboard — order backlog + earnings curves chart
-│   ├── Player.tsx            # /player — register, claim, plan, upgrades, history
+│   ├── DocsView.tsx          # /docs — Swagger UI with shared nav
+│   ├── Player.tsx            # /player/:tab — register, claim, plan, upgrades, history, client setup
 │   ├── Admin.tsx             # /admin — inject orders, config, franchisee list
 │   └── Visualizer.tsx        # /visualizer — canvas view of active cutting plans
 ├── tests/
@@ -124,7 +125,7 @@ Never edit `src/generated/` by hand.
 - **Status recalculation** happens synchronously after every cut validation and after cancellations.
 - **SSE events** are the only push mechanism — no polling endpoints for live state.
 - **Rectangle validation** is `x >= 0 && y >= 0 && x + piece_w <= support_w && y + piece_h <= support_h`. Applied per piece. If any piece is invalid, the `error_penalty` is deducted.
-- **Admin auth** — the admin token is stored in `admin_config.admin_token` (default: `admin-secret`). Dashboard and Admin pages require it via a client-side gate that reads from `localStorage.admin_token`.
+- **Admin auth** — the admin token is stored in `admin_config.admin_token` (default: `admin-secret`). Only the `/admin` page requires it via a client-side gate (`localStorage.admin_token`). Dashboard and Visualizer are public.
 
 ## SSE events
 
