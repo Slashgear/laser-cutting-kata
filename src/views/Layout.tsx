@@ -6,9 +6,9 @@ type NavLink = { href: string; label: string; icon: string };
 const NAV_LINKS: NavLink[] = [
   { href: "/dashboard", label: "Dashboard", icon: "◈" },
   { href: "/player", label: "Player", icon: "◉" },
-  { href: "/admin", label: "Admin", icon: "⊛" },
   { href: "/visualizer", label: "Visualizer", icon: "◌" },
   { href: "/docs", label: "API Docs", icon: "⊞" },
+  { href: "/admin", label: "Admin", icon: "⊛" },
 ];
 
 const NAV_CSS = `
