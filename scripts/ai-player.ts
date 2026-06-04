@@ -1,16 +1,53 @@
 /**
  * AI player script — spins up N bots that autonomously claim and cut orders.
- * Bots play at "average" level with occasional trap behaviour (out-of-bounds,
- * overlapping pieces, late submission, or cancellation).
  *
  * Usage:
- *   bun run scripts/ai-player.ts                         # 3 bots on localhost:3000
- *   bun run scripts/ai-player.ts http://myserver:3000 5  # 5 bots on custom URL
- *   ADMIN_TOKEN=secret bun run scripts/ai-player.ts
+ *   bun run scripts/ai-player.ts                              # 3 bots, easy, localhost:3000
+ *   bun run scripts/ai-player.ts http://myserver:3000 5 hard  # 5 bots, hard difficulty
+ *
+ * Difficulty levels:
+ *   easy   (default) — slow to claim, frequent mistakes, low aggression
+ *   medium — balanced, occasional mistakes
+ *   hard   — fast to claim, almost always valid, highly aggressive
  */
 
-const BASE_URL = process.argv[2] ?? "http://localhost:3000";
+const BASE_URL  = process.argv[2] ?? "http://localhost:3000";
 const BOT_COUNT = parseInt(process.argv[3] ?? "3", 10);
+const DIFFICULTY = (process.argv[4] ?? "easy") as "easy" | "medium" | "hard";
+
+type DifficultyConfig = {
+  /** Delay range (ms) before attempting to claim an order */
+  claimDelayMs: [number, number];
+  /** Delay range (ms) between claiming and submitting the plan */
+  planDelayMs: [number, number];
+  /** Probability of reacting to an order.new event */
+  newOrderReactProb: number;
+  /** Trap probabilities — must sum to ≤ 1, remainder is "normal" */
+  traps: { out_of_bounds: number; near_edge: number; late: number; cancels: number };
+};
+
+const DIFFICULTY_CONFIG: Record<"easy" | "medium" | "hard", DifficultyConfig> = {
+  easy: {
+    claimDelayMs:      [6_000, 15_000],
+    planDelayMs:       [3_000,  8_000],
+    newOrderReactProb: 0.30,
+    traps: { out_of_bounds: 0.25, near_edge: 0.18, late: 0.12, cancels: 0.10 },
+  },
+  medium: {
+    claimDelayMs:      [2_000, 8_000],
+    planDelayMs:       [1_000, 3_000],
+    newOrderReactProb: 0.50,
+    traps: { out_of_bounds: 0.12, near_edge: 0.10, late: 0.08, cancels: 0.05 },
+  },
+  hard: {
+    claimDelayMs:      [200, 1_500],
+    planDelayMs:       [100,   500],
+    newOrderReactProb: 0.85,
+    traps: { out_of_bounds: 0.02, near_edge: 0.01, late: 0.01, cancels: 0.01 },
+  },
+};
+
+const cfg = DIFFICULTY_CONFIG[DIFFICULTY];
 
 const BOT_ROSTER = [
   { id: "robo-slice",    name: "RoboSlice" },
@@ -113,11 +150,16 @@ type BotBehaviour = "normal" | "out_of_bounds" | "near_edge" | "late" | "cancels
 
 function rollBehaviour(): BotBehaviour {
   const r = Math.random();
-  if (r < 0.12) return "out_of_bounds"; // 12%
-  if (r < 0.22) return "near_edge";     // 10%
-  if (r < 0.30) return "late";          //  8%
-  if (r < 0.35) return "cancels";       //  5%
-  return "normal";                       // 65%
+  const t = cfg.traps;
+  const p1 = t.out_of_bounds;
+  const p2 = p1 + t.near_edge;
+  const p3 = p2 + t.late;
+  const p4 = p3 + t.cancels;
+  if (r < p1) return "out_of_bounds";
+  if (r < p2) return "near_edge";
+  if (r < p3) return "late";
+  if (r < p4) return "cancels";
+  return "normal";
 }
 
 const BEHAVIOUR_LABEL: Record<BotBehaviour, string> = {
@@ -225,8 +267,7 @@ async function runBot(roster: { id: string; name: string }) {
       if (busy) return;
       const o = JSON.parse(raw) as Order;
       if (pursuitSet.has(o.id)) return;
-      // Each bot independently decides whether to bother (50/50)
-      if (Math.random() < 0.5) scheduleClaimAttempt(o);
+      if (Math.random() < cfg.newOrderReactProb) scheduleClaimAttempt(o);
     }
     if (type === "order.completed") {
       busy = false;
@@ -236,8 +277,8 @@ async function runBot(roster: { id: string; name: string }) {
   // ── claim & cut ───────────────────────────────────────────────────────────────
 
   function scheduleClaimAttempt(order: Order) {
-    const delay = randInt(2000, 8000);
-    setTimeout(() => claimAndCut(order), delay);
+    const [min, max] = cfg.claimDelayMs;
+    setTimeout(() => claimAndCut(order), randInt(min, max));
   }
 
   async function claimAndCut(order: Order) {
@@ -269,7 +310,7 @@ async function runBot(roster: { id: string; name: string }) {
     }
 
     // Planning delay
-    await sleep(randInt(1000, 3000));
+    await sleep(randInt(...cfg.planDelayMs));
 
     // Build placements according to behaviour
     let placements: Placement[];
@@ -320,7 +361,7 @@ if (bots.length < BOT_COUNT) {
   console.warn(`Only ${bots.length} bot names available, running ${bots.length} bots.`);
 }
 
-console.log(`\n🤖  Starting ${bots.length} AI player(s) on ${BASE_URL}\n`);
+console.log(`\n🤖  Starting ${bots.length} AI player(s) on ${BASE_URL} [difficulty: ${DIFFICULTY}]\n`);
 for (const bot of bots) {
   runBot(bot);
   await sleep(randInt(200, 800));
