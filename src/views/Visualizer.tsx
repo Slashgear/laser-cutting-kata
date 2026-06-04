@@ -86,6 +86,51 @@ const CSS = `
     display: flex; align-items: center; justify-content: center;
   }
   .zoom-btn:hover { background: #333; color: #fff; }
+
+  /* ── View toggle button ── */
+  #view-toggle {
+    position: fixed; top: calc(var(--nav-h) + 10px); right: 14px; z-index: 500;
+    background: #1a1a1a; border: 1px solid #333; border-radius: 4px;
+    color: #888; cursor: pointer; font-family: 'Courier New', monospace;
+    font-size: 0.68rem; letter-spacing: 1px; padding: 5px 12px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  #view-toggle:hover { color: #fff; border-color: #555; }
+
+  /* ── Grid mode overrides ── */
+  body.mode-grid .page-content { grid-template-columns: 1fr; }
+  body.mode-grid aside, body.mode-grid main { display: none !important; }
+  #grid-view { display: none; overflow: hidden; }
+  body.mode-grid #grid-view {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 6px; padding: 10px;
+  }
+
+  /* ── Grid cells ── */
+  .gc {
+    background: #111; border: 1px solid #1e1e1e; border-radius: 6px;
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+  }
+  .gc-header {
+    padding: 4px 10px; background: #0d0d0d; border-bottom: 1px solid #1a1a1a;
+    font-size: 0.58rem; letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .gc-header .gc-id { color: #444; }
+  .gc-header .gc-by { color: #666; margin-left: auto; }
+  .gc-header .gc-status { font-weight: bold; }
+  .gc-wrap { flex: 1; position: relative; overflow: hidden; }
+  .gc-wrap canvas { display: block; }
+  .gc-beam {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    pointer-events: none; display: none;
+  }
+  .gc-empty {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: #1e1e1e; font-size: 0.7rem; user-select: none;
+  }
 `;
 
 export function VisualizerView() {
@@ -120,6 +165,9 @@ export function VisualizerView() {
         </div>
         <div id="info-bar"></div>
       </main>
+
+      <button id="view-toggle" onclick="toggleView()">⊞ Grid</button>
+      <div id="grid-view"></div>
 
       <script src="/js/visualizer.js"></script>
     `,
