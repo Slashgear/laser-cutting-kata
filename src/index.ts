@@ -13,6 +13,13 @@ import { PlayerView } from "./views/Player";
 import { VisualizerView } from "./views/Visualizer";
 import { AdminView } from "./views/Admin";
 import { logger } from "./lib/logger";
+import {
+  scheduleCuttingCompletion,
+  schedulePlanSubmissionDeadline,
+} from "./domain/cutting-timer";
+import { completeCutting } from "./routes/orders";
+import { emitToDashboards } from "./sse/broker";
+import { recalculateStatuses } from "./domain/status";
 
 export type AppEnv = {
   Variables: {
@@ -22,6 +29,51 @@ export type AppEnv = {
 
 const db = getDb();
 const BASE_URL: string | null = process.env.BASE_URL ?? null;
+
+// Re-register in-memory timers lost on server restart
+function recoverTimers() {
+  const cutting = db
+    .query("SELECT id, cutting_ends_at FROM orders WHERE status = 'cutting'")
+    .all() as Array<{ id: string; cutting_ends_at: number }>;
+
+  for (const { id, cutting_ends_at } of cutting) {
+    scheduleCuttingCompletion(id, cutting_ends_at, () => completeCutting(db, id));
+    logger.info("startup.recover.cutting", { orderId: id, delayMs: Math.max(0, cutting_ends_at - Date.now()) });
+  }
+
+  const claimed = db
+    .query("SELECT id, max_response_ts, delay_penalty, claimed_by FROM orders WHERE status = 'claimed' AND max_response_ts IS NOT NULL")
+    .all() as Array<{ id: string; max_response_ts: number; delay_penalty: number; claimed_by: string }>;
+
+  for (const order of claimed) {
+    schedulePlanSubmissionDeadline(order.id, order.max_response_ts, () => {
+      const still = db
+        .query("SELECT claimed_by FROM orders WHERE id = ? AND status = 'claimed'")
+        .get(order.id) as { claimed_by: string } | null;
+      if (!still) return;
+      db.run("UPDATE orders SET status = 'cancelled', claimed_by = NULL, max_response_ts = NULL WHERE id = ?", [order.id]);
+      db.run("UPDATE franchisees SET current_order_id = NULL, total_earnings = total_earnings - ? WHERE id = ?", [order.delay_penalty, still.claimed_by]);
+      db.run("INSERT INTO transactions (id, franchisee_id, order_id, amount, type, created_at) VALUES (?, ?, ?, ?, 'delay_penalty', ?)",
+        [crypto.randomUUID(), still.claimed_by, order.id, -order.delay_penalty, Date.now()]);
+      const { statuses } = recalculateStatuses(
+        (db.query("SELECT id, total_earnings, status FROM franchisees").all() as Array<{ id: string; total_earnings: number; status: "premium" | "normal" | "low-cost" }>)
+          .map(f => ({ id: f.id, totalEarnings: f.total_earnings, status: f.status })),
+        (db.query("SELECT premium_pct, lowcost_pct FROM admin_config WHERE id = 1").get() as { premium_pct: number; lowcost_pct: number }).premium_pct,
+        (db.query("SELECT premium_pct, lowcost_pct FROM admin_config WHERE id = 1").get() as { premium_pct: number; lowcost_pct: number }).lowcost_pct,
+      );
+      for (const [id, status] of statuses) db.run("UPDATE franchisees SET status = ? WHERE id = ?", [status, id]);
+      emitToDashboards({ type: "order.cancelled", payload: { orderId: order.id } });
+      logger.warn("startup.recover.claimed_expired", { orderId: order.id, franchiseeId: still.claimed_by });
+    });
+    logger.info("startup.recover.claimed", { orderId: order.id, delayMs: Math.max(0, order.max_response_ts - Date.now()) });
+  }
+
+  if (cutting.length + claimed.length > 0) {
+    logger.info("startup.recover.done", { cutting: cutting.length, claimed: claimed.length });
+  }
+}
+
+recoverTimers();
 
 const app = new Hono<AppEnv>();
 
