@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
+import { zodHook } from "../lib/zod-hook";
 import type { AppEnv } from "../index";
 import { validateRectangle, rectanglesOverlap } from "../domain/geometry";
 import { calculateCuttingTime, calculateGain } from "../domain/scoring";
@@ -145,7 +146,7 @@ export function orderRoutes(db: Database) {
     return c.json(mapManyOrders(db, rows));
   });
 
-  app.post("/orders/:id/claim", zValidator("json", claimSchema), (c) => {
+  app.post("/orders/:id/claim", zValidator("json", claimSchema, zodHook), (c) => {
     const franchisee = c.get("franchisee");
     if (!franchisee) return c.json({ error: "Unauthorized" }, 401);
 
@@ -230,7 +231,7 @@ export function orderRoutes(db: Database) {
     return c.json({ order: updated });
   });
 
-  app.post("/orders/:id/cutting-plan", zValidator("json", cuttingPlanSchema), (c) => {
+  app.post("/orders/:id/cutting-plan", zValidator("json", cuttingPlanSchema, zodHook), (c) => {
     const franchisee = c.get("franchisee");
     if (!franchisee) return c.json({ error: "Unauthorized" }, 401);
 

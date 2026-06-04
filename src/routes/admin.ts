@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
+import { zodHook } from "../lib/zod-hook";
 import type { AppEnv } from "../index";
 import { emitToDashboards, emitToEligibleFranchisees } from "../sse/broker";
 import { clearAllTimers } from "../domain/cutting-timer";
@@ -89,7 +90,7 @@ export function adminRoutes(db: Database) {
     });
   });
 
-  app.put("/admin/config", zValidator("json", configSchema), (c) => {
+  app.put("/admin/config", zValidator("json", configSchema, zodHook), (c) => {
     const body = c.req.valid("json");
     db.run(
       `UPDATE admin_config SET
@@ -137,7 +138,7 @@ export function adminRoutes(db: Database) {
     });
   });
 
-  app.post("/admin/orders", zValidator("json", createOrdersSchema), (c) => {
+  app.post("/admin/orders", zValidator("json", createOrdersSchema, zodHook), (c) => {
     const orders = c.req.valid("json");
     const now = Date.now();
     const insertPiece = db.prepare(

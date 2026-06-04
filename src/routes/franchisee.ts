@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
+import { zodHook } from "../lib/zod-hook";
 import type { Database } from "bun:sqlite";
 import type { AppEnv } from "../index";
 import { UPGRADES, nextUpgrade, upgradeMultiplier } from "../domain/upgrades";
@@ -13,7 +14,7 @@ const registerSchema = z.object({
 export function franchiseeRoutes(db: Database) {
   const app = new Hono<AppEnv>();
 
-  app.post("/franchisees", zValidator("json", registerSchema), (c) => {
+  app.post("/franchisees", zValidator("json", registerSchema, zodHook), (c) => {
     const { id, name } = c.req.valid("json");
 
     const existing = db.query("SELECT id FROM franchisees WHERE id = ?").get(id);
