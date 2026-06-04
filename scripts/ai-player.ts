@@ -277,21 +277,23 @@ async function runBot(roster: { id: string; name: string }) {
   // ── claim & cut ───────────────────────────────────────────────────────────────
 
   function scheduleClaimAttempt(order: Order) {
+    // Reserve immediately so other bots skip this order during the claim delay
+    pursuitSet.add(order.id);
+    busy = true;
     const [min, max] = cfg.claimDelayMs;
     setTimeout(() => claimAndCut(order), randInt(min, max));
   }
 
   async function claimAndCut(order: Order) {
-    if (busy || pursuitSet.has(order.id)) return;
-    if (Date.now() > new Date(order.deadline).getTime()) return;
-
-    // Reserve this order so other bots back off
-    pursuitSet.add(order.id);
-    busy = true;
+    if (Date.now() > new Date(order.deadline).getTime()) {
+      pursuitSet.delete(order.id);
+      busy = false;
+      return;
+    }
 
     const claimRes = await api("POST", `/orders/${order.id}/claim`, {}, token);
     if (!claimRes.ok) {
-      // Someone else got there first
+      // Someone else (human or other bot) got there first — release
       pursuitSet.delete(order.id);
       busy = false;
       return;
