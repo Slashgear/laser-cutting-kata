@@ -381,8 +381,13 @@ export function AdminView() {
           <h2>Server Config</h2>
           <div class="config-form">
             <div class="form-group">
-              <label>Laser speed (units/s)</label>
-              <input id="c-laser" type="number" step="0.1" />
+              <label>Laser speed (mm/s)</label>
+              <select id="c-laser">
+                <option value="10">10 mm/s — slow</option>
+                <option value="20">20 mm/s</option>
+                <option value="50">50 mm/s</option>
+                <option value="100">100 mm/s — fast</option>
+              </select>
             </div>
             <div class="form-group">
               <label>Cron schedule</label>

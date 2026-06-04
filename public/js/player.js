@@ -149,7 +149,7 @@ function renderProfile() {
   const upEl = document.getElementById('profile-upgrade');
   const lvl = me.laserUpgrade ?? 0;
   const speedStr = me.effectiveLaserSpeed != null
-    ? ` — ${me.effectiveLaserSpeed} u/s`
+    ? ` — ${me.effectiveLaserSpeed} mm/s`
     : '';
   upEl.textContent = (lvl > 0 ? `${UPGRADE_NAMES[lvl]} ×${me.laserMultiplier}` : '⊙ Base laser') + speedStr;
 }
@@ -205,7 +205,7 @@ function renderUpgrades() {
 
     const baseSpeed = me.laserSpeed ?? null;
     const absSpeed = baseSpeed != null
-      ? `<div style="font-size:0.75rem;color:#888;margin-bottom:6px">${baseSpeed * u.multiplier} u/s</div>`
+      ? `<div style="font-size:0.75rem;color:#888;margin-bottom:6px">${baseSpeed * u.multiplier} mm/s</div>`
       : '';
 
     return `

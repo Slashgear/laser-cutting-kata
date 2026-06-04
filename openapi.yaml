@@ -134,10 +134,10 @@ components:
           description: Effective speed multiplier for this franchisee's laser.
         laserSpeed:
           type: number
-          description: Base laser speed from server config (units/s).
+          description: Base laser speed from server config (mm/s).
         effectiveLaserSpeed:
           type: number
-          description: Actual laser speed for this franchisee — laserSpeed × laserMultiplier (units/s).
+          description: Actual laser speed for this franchisee — laserSpeed × laserMultiplier (mm/s).
 
     HistoryEntry:
       type: object
@@ -390,7 +390,7 @@ components:
       properties:
         laserSpeed:
           type: number
-          description: Units per second. Multiplied by franchisee's upgrade multiplier.
+          description: "mm/s. One of: 10, 20, 50, 100. Multiplied by franchisee's upgrade multiplier."
         cronSchedule:
           type: string
           description: Cron expression for order generation (e.g. "*/30 * * * * *").
