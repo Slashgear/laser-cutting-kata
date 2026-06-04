@@ -132,6 +132,7 @@ type LayoutProps = {
   title: string;
   currentPath: string;
   pageStyle?: string;
+  headExtra?: string;
   requireAdminAuth?: boolean;
   navLinks?: NavLink[];
   children: HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -141,6 +142,7 @@ export function Layout({
   title,
   currentPath,
   pageStyle,
+  headExtra,
   requireAdminAuth,
   navLinks,
   children,
@@ -156,6 +158,7 @@ export function Layout({
         <style>
           ${raw(NAV_CSS)}${raw(pageStyle ?? "")}
         </style>
+        ${raw(headExtra ?? "")}
       </head>
       <body>
         ${requireAdminAuth ? raw(AUTH_GATE_HTML) : raw("")}

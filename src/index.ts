@@ -8,6 +8,7 @@ import { orderRoutes } from "./routes/orders";
 import { sseRoutes } from "./routes/sse";
 import { adminRoutes } from "./routes/admin";
 import { DashboardView } from "./views/Dashboard";
+import { DocsView } from "./views/DocsView";
 import { PlayerView } from "./views/Player";
 import { VisualizerView } from "./views/Visualizer";
 import { AdminView } from "./views/Admin";
@@ -20,6 +21,7 @@ export type AppEnv = {
 };
 
 const db = getDb();
+const BASE_URL: string | null = process.env.BASE_URL ?? null;
 
 const app = new Hono<AppEnv>();
 
@@ -54,98 +56,16 @@ app.use("*", async (c, next) => {
   await next();
 });
 
-// Docs — custom page with editable server URL bar
+// Docs page with shared nav
 app.get("/docs", (c) => {
-  const defaultServer = new URL(c.req.url).origin;
-  return c.html(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Laser Cutting Kata — API Docs</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
-  <style>
-    body { margin: 0; background: #fafafa; }
-    #server-bar {
-      background: #0d0d0d; border-bottom: 1px solid #1e1e1e;
-      padding: 8px 20px; display: flex; align-items: center; gap: 10px;
-      font-family: 'Courier New', monospace; font-size: 0.78rem; position: sticky; top: 0; z-index: 9999;
-    }
-    #server-bar .brand { color: #f97316; margin-right: 4px; }
-    #server-bar label { color: #555; white-space: nowrap; }
-    #server-url {
-      flex: 1; max-width: 420px; background: #1a1a1a; border: 1px solid #333;
-      border-radius: 4px; color: #e0e0e0; font-family: monospace; font-size: 0.8rem;
-      padding: 5px 10px;
-    }
-    #server-url:focus { outline: none; border-color: #f97316; }
-    #apply-btn {
-      background: #f97316; border: none; border-radius: 4px; color: #fff;
-      cursor: pointer; font-family: 'Courier New', monospace; font-size: 0.75rem;
-      padding: 5px 14px; letter-spacing: 1px;
-    }
-    #apply-btn:hover { background: #ea6c0a; }
-    #reset-btn {
-      background: transparent; border: 1px solid #2a2a2a; border-radius: 4px;
-      color: #555; cursor: pointer; font-family: 'Courier New', monospace;
-      font-size: 0.75rem; padding: 5px 10px;
-    }
-    #reset-btn:hover { border-color: #444; color: #aaa; }
-  </style>
-</head>
-<body>
-  <div id="server-bar">
-    <span class="brand">◈ Laser</span>
-    <label>Server</label>
-    <input id="server-url" type="text" placeholder="${defaultServer}" />
-    <button id="apply-btn" onclick="applyServer()">Apply</button>
-    <button id="reset-btn" onclick="resetServer()">Reset</button>
-  </div>
-  <div id="swagger-ui"></div>
-  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-  <script>
-    const LS_KEY = 'laser_kata_server';
-    const DEFAULT = ${JSON.stringify(defaultServer)};
-
-    function saved() { return localStorage.getItem(LS_KEY) || DEFAULT; }
-
-    function initUI(serverUrl) {
-      document.getElementById('swagger-ui').innerHTML = '';
-      SwaggerUIBundle({
-        url: '/openapi.yaml?server=' + encodeURIComponent(serverUrl),
-        dom_id: '#swagger-ui',
-        deepLinking: true,
-        presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
-        layout: 'BaseLayout',
-      });
-    }
-
-    function applyServer() {
-      const url = document.getElementById('server-url').value.trim() || DEFAULT;
-      localStorage.setItem(LS_KEY, url);
-      initUI(url);
-    }
-
-    function resetServer() {
-      localStorage.removeItem(LS_KEY);
-      document.getElementById('server-url').value = DEFAULT;
-      initUI(DEFAULT);
-    }
-
-    document.getElementById('server-url').value = saved();
-    document.getElementById('server-url').addEventListener('keydown', e => {
-      if (e.key === 'Enter') applyServer();
-    });
-    initUI(saved());
-  </script>
-</body>
-</html>`);
+  const defaultServer = BASE_URL ?? new URL(c.req.url).origin;
+  return c.html(DocsView({ defaultServer }));
 });
 
 // Dynamic openapi.yaml — injects the ?server= value into the servers list
 app.get("/openapi.yaml", (c) => {
   const serverParam = c.req.query("server");
-  const serverUrl = serverParam ?? new URL(c.req.url).origin;
+  const serverUrl = serverParam ?? BASE_URL ?? new URL(c.req.url).origin;
   const content = readFileSync("./openapi.yaml", "utf-8");
   const modified = content.replace(/^servers:\n(\s+-.+\n)*/m, `servers:\n  - url: ${serverUrl}\n`);
   return c.text(modified, 200, { "Content-Type": "text/yaml; charset=utf-8" });
@@ -158,7 +78,7 @@ app.get("/favicon.svg", serveStatic({ root: "./public" }));
 // Web UIs (JSX views with shared navigation)
 app.get("/", (c) => c.redirect("/dashboard"));
 app.get("/dashboard", (c) => c.html(DashboardView()));
-app.get("/player", (c) => c.html(PlayerView()));
+app.get("/player", (c) => c.html(PlayerView({ baseUrl: BASE_URL })));
 app.get("/visualizer", (c) => c.html(VisualizerView()));
 app.get("/admin", (c) => c.html(AdminView()));
 

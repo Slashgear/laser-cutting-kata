@@ -1,4 +1,4 @@
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
 import { Layout } from "./Layout";
 
 const CSS = `
@@ -161,6 +161,45 @@ const CSS = `
   .up-gold   .upgrade-icon { color: #b45309; }
   #upgrade-msg { font-size: 0.82rem; margin-top: 14px; min-height: 20px; }
 
+  /* ── Client Setup tab ───────────────────────────────────── */
+  /* Prism overrides — keep dark theme consistent */
+  code[class*="language-"], pre[class*="language-"] { font-size: 0.76rem !important; }
+  .token.comment   { color: #6b7280; }
+  .token.keyword   { color: #c084fc; }
+  .token.string    { color: #86efac; }
+  .token.function  { color: #67e8f9; }
+  .token.number    { color: #fb923c; }
+  .token.operator  { color: #94a3b8; }
+  .token.class-name { color: #fde68a; }
+  .token.punctuation { color: #94a3b8; }
+  .spec-url-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: #f5f5f5; border: 1px solid #e5e5e5; border-radius: 6px;
+    padding: 10px 14px; margin: 0 0 20px; font-size: 0.82rem;
+  }
+  .spec-url-bar code { flex: 1; word-break: break-all; font-family: monospace; color: #111; }
+  .lang-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .lang-tab {
+    padding: 5px 14px; border: 1px solid #ddd; border-radius: 20px;
+    background: #fff; color: #555; font-size: 0.78rem; cursor: pointer; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .lang-tab:hover { border-color: #aaa; color: #111; }
+  .lang-tab.active { background: #111; color: #fff; border-color: #111; }
+  .lang-panel { display: none; }
+  .lang-panel.active { display: block; }
+  .lang-panel > p { font-size: 0.82rem; color: #666; margin-bottom: 10px; }
+  .lang-panel h3 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: #aaa; margin: 16px 0 6px; }
+  pre {
+    background: #1a1a1a; border-radius: 6px; padding: 14px 16px;
+    margin-bottom: 10px; overflow-x: auto;
+  }
+  pre code {
+    font-family: 'Courier New', monospace; font-size: 0.76rem; color: #e0e0e0;
+    line-height: 1.65; background: none; border: none; padding: 0;
+    display: block; white-space: pre;
+  }
+
   /* ── Embedded cutting visualizer ───────────────────────── */
   #cut-viz-wrap {
     position: relative; background: #111; border-radius: 8px;
@@ -201,15 +240,23 @@ const CSS = `
   }
 `;
 
-export function PlayerView() {
+const HLJS_HEAD = `
+  <link rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11/styles/github-dark.min.css" />
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/highlight.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/typescript.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/python.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/java.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/go.min.js"><\/script>
+  <script src="https://unpkg.com/@highlightjs/cdn-assets@11/languages/csharp.min.js"><\/script>
+`;
+
+export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: null }) {
+  const serverInit = `const SERVER = ${JSON.stringify(baseUrl ?? "http://localhost:3000")};`;
   return Layout({
     title: "Player",
     currentPath: "/player",
     pageStyle: CSS,
-    navLinks: [
-      { href: "/player", label: "Player", icon: "◉" },
-      { href: "/docs", label: "API Docs", icon: "⊞" },
-    ],
+    headExtra: HLJS_HEAD,
     children: html`
       <!-- Profile bar -->
       <div id="profile-bar" style="display:none">
@@ -242,6 +289,9 @@ export function PlayerView() {
         </button>
         <button class="player-tab" data-tab="history" onclick="switchTab('history')">
           My History
+        </button>
+        <button class="player-tab" data-tab="client" onclick="switchTab('client')">
+          Client Setup
         </button>
       </div>
 
@@ -481,6 +531,196 @@ export function PlayerView() {
           <div style="margin-top:20px">
             <button class="btn-primary" onclick="backToOrders()">Browse next orders</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ── CLIENT SETUP ──────────────────────────────────── -->
+      <div id="page-client" class="page">
+        <div class="card">
+          <h2>Generate an HTTP Client</h2>
+          <p style="font-size:0.85rem;color:#666;margin-bottom:16px">
+            The full API is described by an OpenAPI 3.1 spec. Paste the URL below into your
+            generator of choice to get a type-safe client in your language.
+          </p>
+
+          <div class="spec-url-bar">
+            <span style="color:#888;font-size:0.72rem;white-space:nowrap;text-transform:uppercase;letter-spacing:1px">Spec</span>
+            <code id="client-spec-url"></code>
+            <button class="btn-secondary btn-small" onclick="
+              navigator.clipboard.writeText(document.getElementById('client-spec-url').textContent);
+              this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy',1500);
+            ">Copy</button>
+          </div>
+
+          <div class="lang-tabs">
+            <button class="lang-tab active" onclick="showLang('ts',this)">TypeScript</button>
+            <button class="lang-tab" onclick="showLang('python',this)">Python</button>
+            <button class="lang-tab" onclick="showLang('java',this)">Java</button>
+            <button class="lang-tab" onclick="showLang('go',this)">Go</button>
+            <button class="lang-tab" onclick="showLang('csharp',this)">C#</button>
+            <button class="lang-tab" onclick="showLang('any',this)">Other</button>
+          </div>
+
+          <!-- TypeScript -->
+          <div id="lang-ts" class="lang-panel active">
+            <p>Uses <strong>openapi-typescript</strong> for type generation and <strong>openapi-fetch</strong> for a fully type-safe client (no codegen runtime, just types).</p>
+            <h3>Install &amp; generate</h3>
+            <pre><code>npx openapi-typescript __SERVER__/openapi.yaml -o api.d.ts
+npm install openapi-fetch</code></pre>
+            <h3>Usage</h3>
+            <pre><code>import createClient from 'openapi-fetch';
+import type { paths } from './api';
+
+// Anonymous — register first
+const anon = createClient&lt;paths&gt;({ baseUrl: '__SERVER__' });
+const { data } = await anon.POST('/franchisees', {
+  body: { id: 'team-alpha', name: 'Alpha Cutters' },
+});
+
+// Authenticated client
+const api = createClient&lt;paths&gt;({
+  baseUrl: '__SERVER__',
+  headers: { Authorization: 'Bearer ' + data.token },
+});
+
+const { data: orders } = await api.GET('/orders');
+await api.POST('/orders/{id}/claim', { params: { path: { id: orders[0].id } }, body: {} });</code></pre>
+          </div>
+
+          <!-- Python -->
+          <div id="lang-python" class="lang-panel">
+            <p>Use <strong>requests</strong> or <strong>httpx</strong> directly — lightweight and enough for a kata.</p>
+            <h3>Install</h3>
+            <pre><code>pip install requests</code></pre>
+            <h3>Usage</h3>
+            <pre><code>import requests
+
+BASE = "__SERVER__"
+
+# Register
+r = requests.post(BASE + "/franchisees", json={"id": "team-alpha", "name": "Alpha Cutters"})
+token = r.json()["token"]
+
+s = requests.Session()
+s.headers["Authorization"] = "Bearer " + token
+
+# List available orders
+orders = s.get(BASE + "/orders").json()
+
+# Claim the first order
+order_id = orders[0]["id"]
+s.post(BASE + "/orders/" + order_id + "/claim", json={})
+
+# Submit a cutting plan
+s.post(BASE + "/orders/" + order_id + "/cutting-plan", json={
+    "placements": [{"pieceId": "...", "x": 0, "y": 0, "flipped": False}]
+})</code></pre>
+            <p>Prefer a generated client? Run:</p>
+            <pre><code>npx @openapitools/openapi-generator-cli generate \
+  -i __SERVER__/openapi.yaml -g python -o ./laser-client
+pip install -e ./laser-client</code></pre>
+          </div>
+
+          <!-- Java -->
+          <div id="lang-java" class="lang-panel">
+            <p>Generate a client with <strong>openapi-generator</strong> using the OkHttp + Gson library.</p>
+            <h3>Generate</h3>
+            <pre><code>npx @openapitools/openapi-generator-cli generate \
+  -i __SERVER__/openapi.yaml \
+  -g java \
+  --library okhttp-gson \
+  -o ./laser-client</code></pre>
+            <h3>Add to your project</h3>
+            <pre><code># Maven — add the generated pom.xml as a dependency, or copy sources directly
+cd laser-client &amp;&amp; mvn install</code></pre>
+            <h3>Usage</h3>
+            <pre><code>ApiClient client = Configuration.getDefaultApiClient();
+client.setBasePath("__SERVER__");
+client.addDefaultHeader("Authorization", "Bearer " + token);
+
+OrdersApi api = new OrdersApi(client);
+List&lt;Order&gt; orders = api.listOrders();</code></pre>
+          </div>
+
+          <!-- Go -->
+          <div id="lang-go" class="lang-panel">
+            <p>Uses <strong>oapi-codegen</strong> — generates idiomatic Go types and an <code>http.Client</code>-based client.</p>
+            <h3>Install &amp; generate</h3>
+            <pre><code>go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest
+
+curl __SERVER__/openapi.yaml -o openapi.yaml
+
+oapi-codegen -generate types,client -package laser openapi.yaml &gt; laser.go</code></pre>
+            <h3>Usage</h3>
+            <pre><code>import (
+    "context"
+    "net/http"
+    laser "your/module/laser"
+)
+
+func withToken(token string) laser.RequestEditorFn {
+    return func(ctx context.Context, req *http.Request) error {
+        req.Header.Set("Authorization", "Bearer "+token)
+        return nil
+    }
+}
+
+c, _ := laser.NewClientWithResponses("__SERVER__", laser.WithRequestEditorFn(withToken(token)))
+resp, _ := c.ListOrdersWithResponse(context.Background())
+orders := *resp.JSON200</code></pre>
+          </div>
+
+          <!-- C# -->
+          <div id="lang-csharp" class="lang-panel">
+            <p>Generate a client with <strong>NSwag</strong> — integrates well with .NET projects.</p>
+            <h3>Install &amp; generate</h3>
+            <pre><code>dotnet tool install -g NSwag.ConsoleCore
+
+nswag openapi2csclient \
+  /input:__SERVER__/openapi.yaml \
+  /namespace:LaserCutting \
+  /output:LaserClient.cs</code></pre>
+            <h3>Usage</h3>
+            <pre><code>using LaserCutting;
+
+var http = new HttpClient { BaseAddress = new Uri("__SERVER__") };
+http.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", token);
+
+var client = new Client(http);
+var orders = await client.ListOrdersAsync();</code></pre>
+          </div>
+
+          <!-- Any -->
+          <div id="lang-any" class="lang-panel">
+            <p><strong>openapi-generator</strong> supports 50+ languages (Kotlin, Rust, PHP, Ruby, Swift, …).</p>
+            <h3>List all generators</h3>
+            <pre><code>npx @openapitools/openapi-generator-cli list</code></pre>
+            <h3>Generate for your language</h3>
+            <pre><code>npx @openapitools/openapi-generator-cli generate \
+  -i __SERVER__/openapi.yaml \
+  -g &lt;generator-name&gt; \
+  -o ./laser-client</code></pre>
+            <p>Replace <code>&lt;generator-name&gt;</code> with the value from the list above (e.g. <code>kotlin</code>, <code>rust</code>, <code>php</code>).</p>
+          </div>
+
+          <script>
+            (function () {
+              ${raw(serverInit)}
+              document.getElementById('client-spec-url').textContent = SERVER + '/openapi.yaml';
+              document.querySelectorAll('.lang-panel pre code').forEach(function (el) {
+                el.textContent = el.textContent.replace(/__SERVER__/g, SERVER);
+                if (typeof hljs !== 'undefined') hljs.highlightElement(el);
+              });
+            })();
+
+            function showLang(lang, btn) {
+              document.querySelectorAll('.lang-tab').forEach(function (t) { t.classList.remove('active'); });
+              document.querySelectorAll('.lang-panel').forEach(function (p) { p.classList.remove('active'); });
+              btn.classList.add('active');
+              document.getElementById('lang-' + lang).classList.add('active');
+            }
+          </script>
         </div>
       </div>
 

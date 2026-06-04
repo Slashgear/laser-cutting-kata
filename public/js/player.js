@@ -207,7 +207,7 @@ async function buyUpgrade() {
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(`page-${name}`).classList.add('active');
-  const gameTabs = ['orders', 'upgrades', 'leaderboard', 'history'];
+  const gameTabs = ['orders', 'upgrades', 'leaderboard', 'history', 'client'];
   const tabs = document.getElementById('player-tabs');
   if (tabs) tabs.style.display = gameTabs.includes(name) && token ? 'flex' : 'none';
   if (name !== 'plan') { clearInterval(deadlineInterval); deadlineInterval = null; }
