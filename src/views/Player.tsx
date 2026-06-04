@@ -589,25 +589,25 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
             </p>
             <h3>Install &amp; generate</h3>
             <pre><code>npx openapi-typescript __SERVER__/openapi.yaml -o api.d.ts
-            npm install openapi-fetch</code></pre>
+                        npm install openapi-fetch</code></pre>
             <h3>Usage</h3>
             <pre><code>import createClient from 'openapi-fetch';
-            import type { paths } from './api';
+                        import type { paths } from './api';
 
-            // Anonymous — register first
-            const anon = createClient&lt;paths&gt;({ baseUrl: '__SERVER__' });
-            const { data } = await anon.POST('/franchisees', {
-              body: { id: 'team-alpha', name: 'Alpha Cutters' },
-            });
+                        // Anonymous — register first
+                        const anon = createClient&lt;paths&gt;({ baseUrl: '__SERVER__' });
+                        const { data } = await anon.POST('/franchisees', {
+                          body: { id: 'team-alpha', name: 'Alpha Cutters' },
+                        });
 
-            // Authenticated client
-            const api = createClient&lt;paths&gt;({
-              baseUrl: '__SERVER__',
-              headers: { Authorization: 'Bearer ' + data.token },
-            });
+                        // Authenticated client
+                        const api = createClient&lt;paths&gt;({
+                          baseUrl: '__SERVER__',
+                          headers: { Authorization: 'Bearer ' + data.token },
+                        });
 
-            const { data: orders } = await api.GET('/orders');
-            await api.POST('/orders/{id}/claim', { params: { path: { id: orders[0].id } }, body: {} });</code></pre>
+                        const { data: orders } = await api.GET('/orders');
+                        await api.POST('/orders/{id}/claim', { params: { path: { id: orders[0].id } }, body: {} });</code></pre>
           </div>
 
           <!-- Python -->
@@ -621,29 +621,29 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
             <h3>Usage</h3>
             <pre><code>import requests
 
-            BASE = "__SERVER__"
+                        BASE = "__SERVER__"
 
-            # Register
-            r = requests.post(BASE + "/franchisees", json={"id": "team-alpha", "name": "Alpha Cutters"})
-            token = r.json()["token"]
+                        # Register
+                        r = requests.post(BASE + "/franchisees", json={"id": "team-alpha", "name": "Alpha Cutters"})
+                        token = r.json()["token"]
 
-            s = requests.Session()
-            s.headers["Authorization"] = "Bearer " + token
+                        s = requests.Session()
+                        s.headers["Authorization"] = "Bearer " + token
 
-            # List available orders
-            orders = s.get(BASE + "/orders").json()
+                        # List available orders
+                        orders = s.get(BASE + "/orders").json()
 
-            # Claim the first order
-            order_id = orders[0]["id"]
-            s.post(BASE + "/orders/" + order_id + "/claim", json={})
+                        # Claim the first order
+                        order_id = orders[0]["id"]
+                        s.post(BASE + "/orders/" + order_id + "/claim", json={})
 
-            # Submit a cutting plan
-            s.post(BASE + "/orders/" + order_id + "/cutting-plan", json={
-                "placements": [{"pieceId": "...", "x": 0, "y": 0, "flipped": False}]
-            })</code></pre>
+                        # Submit a cutting plan
+                        s.post(BASE + "/orders/" + order_id + "/cutting-plan", json={
+                            "placements": [{"pieceId": "...", "x": 0, "y": 0, "flipped": False}]
+                        })</code></pre>
             <p>Prefer a generated client? Run:</p>
             <pre><code>npx @openapitools/openapi-generator-cli generate   -i __SERVER__/openapi.yaml -g python -o ./laser-client
-            pip install -e ./laser-client</code></pre>
+                        pip install -e ./laser-client</code></pre>
           </div>
 
           <!-- Java -->
@@ -655,14 +655,14 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
             <pre><code>npx @openapitools/openapi-generator-cli generate   -i __SERVER__/openapi.yaml   -g java   --library okhttp-gson   -o ./laser-client</code></pre>
             <h3>Add to your project</h3>
             <pre><code># Maven — add the generated pom.xml as a dependency, or copy sources directly
-            cd laser-client &amp;&amp; mvn install</code></pre>
+                        cd laser-client &amp;&amp; mvn install</code></pre>
             <h3>Usage</h3>
             <pre><code>ApiClient client = Configuration.getDefaultApiClient();
-            client.setBasePath("__SERVER__");
-            client.addDefaultHeader("Authorization", "Bearer " + token);
+                        client.setBasePath("__SERVER__");
+                        client.addDefaultHeader("Authorization", "Bearer " + token);
 
-            OrdersApi api = new OrdersApi(client);
-            List&lt;Order&gt; orders = api.listOrders();</code></pre>
+                        OrdersApi api = new OrdersApi(client);
+                        List&lt;Order&gt; orders = api.listOrders();</code></pre>
           </div>
 
           <!-- Go -->
@@ -674,26 +674,26 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
             <h3>Install &amp; generate</h3>
             <pre><code>go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest
 
-            curl __SERVER__/openapi.yaml -o openapi.yaml
+                        curl __SERVER__/openapi.yaml -o openapi.yaml
 
-            oapi-codegen -generate types,client -package laser openapi.yaml &gt; laser.go</code></pre>
+                        oapi-codegen -generate types,client -package laser openapi.yaml &gt; laser.go</code></pre>
             <h3>Usage</h3>
             <pre><code>import (
-                "context"
-                "net/http"
-                laser "your/module/laser"
-            )
+                            "context"
+                            "net/http"
+                            laser "your/module/laser"
+                        )
 
-            func withToken(token string) laser.RequestEditorFn {
-                return func(ctx context.Context, req *http.Request) error {
-                    req.Header.Set("Authorization", "Bearer "+token)
-                    return nil
-                }
-            }
+                        func withToken(token string) laser.RequestEditorFn {
+                            return func(ctx context.Context, req *http.Request) error {
+                                req.Header.Set("Authorization", "Bearer "+token)
+                                return nil
+                            }
+                        }
 
-            c, _ := laser.NewClientWithResponses("__SERVER__", laser.WithRequestEditorFn(withToken(token)))
-            resp, _ := c.ListOrdersWithResponse(context.Background())
-            orders := *resp.JSON200</code></pre>
+                        c, _ := laser.NewClientWithResponses("__SERVER__", laser.WithRequestEditorFn(withToken(token)))
+                        resp, _ := c.ListOrdersWithResponse(context.Background())
+                        orders := *resp.JSON200</code></pre>
           </div>
 
           <!-- C# -->
@@ -702,16 +702,16 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
             <h3>Install &amp; generate</h3>
             <pre><code>dotnet tool install -g NSwag.ConsoleCore
 
-            nswag openapi2csclient   /input:__SERVER__/openapi.yaml   /namespace:LaserCutting   /output:LaserClient.cs</code></pre>
+                        nswag openapi2csclient   /input:__SERVER__/openapi.yaml   /namespace:LaserCutting   /output:LaserClient.cs</code></pre>
             <h3>Usage</h3>
             <pre><code>using LaserCutting;
 
-            var http = new HttpClient { BaseAddress = new Uri("__SERVER__") };
-            http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", token);
+                        var http = new HttpClient { BaseAddress = new Uri("__SERVER__") };
+                        http.DefaultRequestHeaders.Authorization =
+                            new AuthenticationHeaderValue("Bearer", token);
 
-            var client = new Client(http);
-            var orders = await client.ListOrdersAsync();</code></pre>
+                        var client = new Client(http);
+                        var orders = await client.ListOrdersAsync();</code></pre>
           </div>
 
           <!-- Any -->
