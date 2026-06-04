@@ -102,13 +102,7 @@ const CSS = `
   @keyframes highlight { 0% { background: #fef9c3; } 100% { background: transparent; } }
 
   /* ── Leaderboard chart ───────────────────────────────────── */
-  #chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
-  .chart-legend { display: flex; gap: 20px; font-size: 0.75rem; color: #888; margin-top: 10px; }
-  .chart-legend span { display: flex; align-items: center; gap: 6px; }
-  .leg-self  { display: inline-block; width: 24px; height: 3px; background: #ef4444; border-radius: 2px; }
-  .leg-other { display: inline-block; width: 24px; height: 2px; background: #9ca3af; border-radius: 2px; }
-
-  /* ── History table ───────────────────────────────────────── */
+/* ── History table ───────────────────────────────────────── */
   .hist-badge {
     display: inline-block; padding: 2px 7px; border-radius: 3px;
     font-size: 0.65rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;
@@ -284,10 +278,7 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
         <button class="player-tab" data-tab="upgrades" onclick="switchTab('upgrades')">
           &#9651; Upgrades
         </button>
-        <button class="player-tab" data-tab="leaderboard" onclick="switchTab('leaderboard')">
-          Leaderboard
-        </button>
-        <button class="player-tab" data-tab="history" onclick="switchTab('history')">
+<button class="player-tab" data-tab="history" onclick="switchTab('history')">
           My History
         </button>
         <button class="player-tab" data-tab="client" onclick="switchTab('client')">
@@ -404,33 +395,7 @@ export function PlayerView({ baseUrl }: { baseUrl: string | null } = { baseUrl: 
         </div>
       </div>
 
-      <!-- ── LEADERBOARD ────────────────────────────────────── -->
-      <div id="page-leaderboard" class="page">
-        <div class="card">
-          <h2>Earnings race</h2>
-          <p style="font-size:0.8rem;color:#888;margin-bottom:16px">
-            Each curve is one player. Yours is in red. Scores and names are hidden.
-          </p>
-          <svg id="chart-svg" viewBox="0 0 800 280" preserveAspectRatio="xMidYMid meet">
-            <text
-              x="400"
-              y="140"
-              text-anchor="middle"
-              fill="#aaa"
-              font-size="14"
-              font-family="system-ui"
-            >
-              Loading…
-            </text>
-          </svg>
-          <div class="chart-legend">
-            <span><span class="leg-self"></span> Your earnings</span>
-            <span><span class="leg-other"></span> Other players</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ── HISTORY ────────────────────────────────────────── -->
+<!-- ── HISTORY ────────────────────────────────────────── -->
       <div id="page-history" class="page">
         <div class="card">
           <h2>My cutting history</h2>

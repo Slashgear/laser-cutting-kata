@@ -4,7 +4,7 @@ let activeOrder = null;
 let pendingClaimOrderId = null;
 let pendingToken = null;
 
-const GAME_TABS = ['orders', 'upgrades', 'leaderboard', 'history', 'client'];
+const GAME_TABS = ['orders', 'upgrades', 'history', 'client'];
 
 function tabFromUrl() {
   const seg = window.location.pathname.split('/').filter(Boolean).pop();
@@ -135,7 +135,6 @@ function switchTab(name) {
   document.querySelector(`.player-tab[data-tab="${name}"]`).classList.add('active');
   history.pushState({}, '', '/player/' + name);
   showPage(name);
-  if (name === 'leaderboard') loadChart();
   if (name === 'history')     loadHistory();
   if (name === 'upgrades')    renderUpgrades();
 }
@@ -248,10 +247,7 @@ function openSse() {
       clearInterval(countdownInterval);
       showResult(result);
     }
-    // Refresh chart/history if visible
-    const active = document.querySelector('.page.active');
-    if (active?.id === 'page-leaderboard') loadChart();
-    if (active?.id === 'page-history')     loadHistory();
+    if (document.querySelector('.page.active')?.id === 'page-history') loadHistory();
   });
 
   sse.addEventListener('status.changed', e => {
@@ -713,101 +709,6 @@ function backToOrders() { showPage('orders'); }
 
 // ── Leaderboard chart ─────────────────────────────────────────────────────
 
-async function loadChart() {
-  const url = token
-    ? `/leaderboard/curves?token=${encodeURIComponent(token)}`
-    : '/leaderboard/curves';
-  const res = await fetch(url);
-  if (!res.ok) return;
-  renderChart(await res.json());
-}
-
-function renderChart({ selfIndex, gameStart, series }) {
-  const svg = document.getElementById('chart-svg');
-  const W = 800, H = 280;
-  const PAD = { top: 24, right: 24, bottom: 32, left: 64 };
-  const cW = W - PAD.left - PAD.right;
-  const cH = H - PAD.top - PAD.bottom;
-
-  if (!series.length || series.every(s => s.length === 0)) {
-    svg.innerHTML = '<text x="400" y="140" text-anchor="middle" fill="#aaa" font-size="14" font-family="system-ui">No data yet — complete an order to see curves</text>';
-    return;
-  }
-
-  const now = Date.now();
-  // Extend each series to "now" at the same last value; prepend a 0 point at game start
-  const t0 = gameStart ?? series.flat().reduce((m, p) => Math.min(m, p.t), Infinity);
-  const extended = series.map(pts => {
-    if (pts.length === 0) return [{ t: t0, v: 0 }, { t: now, v: 0 }];
-    const last = pts[pts.length - 1].v;
-    return [{ t: t0, v: 0 }, ...pts, { t: now, v: last }];
-  });
-
-  const allV = extended.flat().map(p => p.v);
-  const vMin = Math.min(0, ...allV);
-  const vMax = Math.max(0, ...allV);
-  const vRange = vMax - vMin || 1;
-
-  const tx = t => PAD.left + ((t - t0) / (now - t0 || 1)) * cW;
-  const ty = v => PAD.top + cH - ((v - vMin) / vRange) * cH;
-
-  // Grid + Y axis labels
-  const gridVals = [];
-  const step = Math.pow(10, Math.floor(Math.log10(Math.max(Math.abs(vMin), Math.abs(vMax), 1))));
-  for (let v = Math.ceil(vMin / step) * step; v <= vMax + step * 0.1; v += step) {
-    gridVals.push(Math.round(v));
-  }
-  if (!gridVals.includes(0)) gridVals.push(0);
-
-  let out = '';
-
-  // Grid lines
-  for (const v of gridVals) {
-    const y = ty(v);
-    const isZero = v === 0;
-    out += `<line x1="${PAD.left}" y1="${y}" x2="${W - PAD.right}" y2="${y}"
-      stroke="${isZero ? '#555' : '#e5e5e5'}" stroke-width="${isZero ? 1.5 : 0.8}"/>`;
-    out += `<text x="${PAD.left - 8}" y="${y + 4}" text-anchor="end" fill="#9ca3af"
-      font-size="11" font-family="system-ui">${v >= 0 ? '+' : ''}${v}</text>`;
-  }
-
-  // X axis labels (time elapsed)
-  const totalSecs = Math.round((now - t0) / 1000);
-  const labelCount = Math.min(6, Math.max(2, Math.floor(cW / 100)));
-  for (let i = 0; i <= labelCount; i++) {
-    const frac = i / labelCount;
-    const x = PAD.left + frac * cW;
-    const secs = Math.round(frac * totalSecs);
-    const label = secs < 60 ? `${secs}s` : `${Math.round(secs / 60)}min`;
-    out += `<text x="${x}" y="${H - 6}" text-anchor="middle" fill="#9ca3af" font-size="10" font-family="system-ui">${label}</text>`;
-  }
-
-  // Series (others first, self on top)
-  const order = [...series.keys()].filter(i => i !== selfIndex);
-  if (selfIndex >= 0) order.push(selfIndex);
-
-  for (const i of order) {
-    const pts = extended[i];
-    const isSelf = i === selfIndex;
-    const points = pts.map(p => `${tx(p.t).toFixed(1)},${ty(p.v).toFixed(1)}`).join(' ');
-    out += `<polyline points="${points}" fill="none"
-      stroke="${isSelf ? '#ef4444' : '#d1d5db'}"
-      stroke-width="${isSelf ? 2.5 : 1.5}"
-      stroke-linejoin="round"
-      opacity="${isSelf ? 1 : 0.7}"/>`;
-    // Dot at last real point
-    const last = extended[i][extended[i].length - 2];
-    out += `<circle cx="${tx(last.t).toFixed(1)}" cy="${ty(last.v).toFixed(1)}"
-      r="${isSelf ? 4 : 3}"
-      fill="${isSelf ? '#ef4444' : '#d1d5db'}" opacity="${isSelf ? 1 : 0.7}"/>`;
-  }
-
-  // Axes
-  out += `<line x1="${PAD.left}" y1="${PAD.top}" x2="${PAD.left}" y2="${H - PAD.bottom}" stroke="#e5e5e5" stroke-width="1"/>`;
-
-  svg.innerHTML = out;
-}
-
 // ── History ───────────────────────────────────────────────────────────────
 
 async function loadHistory() {
@@ -867,7 +768,6 @@ window.addEventListener('popstate', () => {
   const btn = document.querySelector(`.player-tab[data-tab="${t}"]`);
   if (btn) btn.classList.add('active');
   showPage(t);
-  if (t === 'leaderboard') loadChart();
   if (t === 'history') loadHistory();
   if (t === 'upgrades') renderUpgrades();
 });
