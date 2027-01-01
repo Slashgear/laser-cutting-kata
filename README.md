@@ -354,3 +354,7 @@ Each tab has its own URL (`/player/orders`, `/player/leaderboard`, `/player/clie
 | `POST` | `/admin/scheduler/stop` | admin | Stop order scheduler |
 
 See `openapi.yaml` or `/docs` for the full contract.
+
+## License
+
+[WTFPL](LICENSE) — do what the fuck you want to.
