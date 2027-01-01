@@ -1,6 +1,7 @@
 {
   "name": "laser-cutting-kata",
   "module": "index.ts",
+  "license": "WTFPL",
   "type": "module",
   "devDependencies": {
     "@hono/swagger-ui": "^0.6.1",
